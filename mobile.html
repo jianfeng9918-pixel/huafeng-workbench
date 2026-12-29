@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
   <meta name="theme-color" content="#0B1324">
   <meta name="robots" content="noindex, nofollow">
-  <title>华丰眼镜 · 掌上经营看板 V4.3（小程序版）</title>
+  <title>华丰眼镜 · 掌上经营看板 V4.4（小程序版）</title>
   <style>/* 华丰眼镜 · 掌上经营看板 V4.0（蔡司视光冷白 × 黑曜石暗夜 · 镜片高光 · 滑动药丸）
  * 彻底去黄：极净冷白 #F4F6F9 × 纯白镜面卡 #FFFFFF × 深炭蓝黑 #0B1324 × 光学蓝 #0284C7
  * 涨跌色铁律：上升/增长 = 华丰红 (#D12028 / #FF4D57) | 下降/预警 = 翡翠青绿 (#0F8A5F / #2DD4A0)
@@ -1159,7 +1159,7 @@ window.__HF_BOOT = function () {
   };
 })(window);
 
-/* 华丰眼镜 · 掌上经营看板 V4.3（门店→员工→个人KPI下钻 · 归属修复） */
+/* 华丰眼镜 · 掌上经营看板 V4.4（抖音来客实时营业·播放·30店明细融合） */
 (function () {
   const C = window.HFCharts;
   const esc = C.esc;
@@ -1266,6 +1266,7 @@ window.__HF_BOOT = function () {
       if (s.dec_vf_of_opt_pct < (bm.vf_of_opt_pct || 0)) tips.push({ title: '拉升视功能渗透', text: `当前 ${Number(s.dec_vf_of_opt_pct).toFixed(1)}%（全司均 ${bm.vf_of_opt_pct}%），推荐视疲劳/青少年做视觉E动力评估。` });
       if (s.member_bind_rate < 45) tips.push({ title: '补齐会员绑卡率', text: `当前 ${Number(s.member_bind_rate).toFixed(1)}%（全司均 ${bm.bind_rate_pct}%），结账环节逐单落实入会与企微承接。` });
       if (s.mt_tier && s.mt_tier !== '金牌') tips.push({ title: '冲刺美团金牌', text: `当前「${s.mt_tier}」（${Math.round(s.poi_score || 0)}分），抓紧评价回复与团单转化。` });
+      if ((s.dy_30d_gmv || 0) >= 5000 && (s.dy_30d_refund_rate || 0) >= 50) tips.push({ title: '压降抖音退款率', text: `30天抖音成交 ${fmtMoney(s.dy_30d_gmv)} 元，退款率 ${Number(s.dy_30d_refund_rate).toFixed(0)}%，核查到店核销话术。` });
       if (s.debt_amt < 0) tips.push({ title: '跟进未结欠款', text: `挂账 ${fmtMoney(Math.abs(s.debt_amt))} 元，请核对回执并跟进结清。` });
       if (!tips.length) tips.push({ title: '整体指标领跑全司', text: '核心指标达到或超过全司均值，沉淀经验用于早会带教。' });
       return tips.slice(0, 4);
@@ -1307,6 +1308,7 @@ window.__HF_BOOT = function () {
           <div class="s-kpi"><span>会员绑卡率</span><strong>${Number(s.member_bind_rate || 0).toFixed(1)}%</strong>${cmpMini(s.member_bind_rate, bm.bind_rate_pct, 'pp')}</div>
           <div class="s-kpi"><span>综合折让/签批</span><strong>${Number(s.discount_rate_pct || 0).toFixed(1)}%</strong><small class="muted" style="font-size:10px">签批 ${s.approved_cnt || 0} 单</small></div>
           <div class="s-kpi"><span>美团牌级</span><strong>${esc(s.mt_tier || '未关联')}${s.poi_score != null ? ' ' + Math.round(s.poi_score) : ''}</strong><small class="muted" style="font-size:10px">核销 ${s.mt_30d_verify_amt ? fmtWan(s.mt_30d_verify_amt, 1) : '—'}</small></div>
+          <div class="s-kpi" style="grid-column:span 2"><span>抖音来客（本店近30天）</span><strong style="font-size:14px">${s.dy_30d_gmv != null ? `核销 ${fmtWan(s.dy_30d_verify_amt || 0, 2)} · 播放 ${fmtExp(s.dy_30d_video_views || 0)}` : '暂未关联独立抖音POI'}</strong><small class="muted" style="font-size:10px">${s.dy_30d_gmv != null ? `成交 ${fmtWan(s.dy_30d_gmv, 2)} · 退 ${Number(s.dy_30d_refund_rate || 0).toFixed(0)}% · 关联视频 ${s.dy_30d_video_cnt || 0} 条` : ''}</small></div>
         </div>
 
         <section class="card">
@@ -1545,6 +1547,16 @@ window.__HF_BOOT = function () {
         </div>
       </button>
 
+      ${D.douyin_live ? `<button class="card soft-mt tap" data-t="users" data-focus="dyLiveSection" style="width:100%;text-align:left">
+        <div class="card-title" style="margin-bottom:7px"><h2 class="teal-bar">抖音来客 · 总部实况</h2><small style="color:var(--teal);font-weight:700">商家榜第6 · 看播放 →</small></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">
+          <div><b class="num" style="font-size:15px">${(D.douyin_live.summary.d30_verify_amt / 10000).toFixed(2)}万</b><div style="font-size:10px;color:var(--muted)">30天核销</div></div>
+          <div><b class="num" style="font-size:15px">${(D.douyin_live.summary.d30_gmv / 10000).toFixed(1)}万</b><div style="font-size:10px;color:var(--muted)">30天成交</div></div>
+          <div><b class="num" style="font-size:15px;color:var(--teal)">${(D.douyin_live.summary.d30_video_views / 10000).toFixed(1)}万</b><div style="font-size:10px;color:var(--muted)">视频播放</div></div>
+          <div><b class="num down" style="font-size:15px">${D.douyin_live.summary.d30_refund_rate_pct}%</b><div style="font-size:10px;color:var(--muted)">退款率</div></div>
+        </div>
+      </button>` : ''}
+
       <button class="card soft-mt tap" data-t="tasks" style="width:100%;text-align:left">
         <div class="card-title" style="margin-bottom:7px"><h2 class="teal-bar">效率组今日验收 · 12-28</h2><small style="color:var(--teal);font-weight:700">看 16 项 →</small></div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">
@@ -1684,10 +1696,65 @@ window.__HF_BOOT = function () {
     }
 
     if (sub === 'online') {
+      const dy = D.douyin_live;
+      const dyMode = state.dyMode || 'trade';
+      const dyTopHtml = dy ? (() => {
+        const ds = dy.summary;
+        const fmtMax = Math.max(1, ...dy.format_split.map(x => x.amt));
+        const dyList = [...dy.stores].filter(x => x.matched).sort((a, b) => (b.gmv - a.gmv) || (b.video_views - a.video_views)).slice(0, 10);
+        return `
+        <div class="hero-dark" id="dyLiveSection">
+          ${LENS_BG}
+          <div class="hero-lbl">抖音来客实账（${esc(dy.meta.date_range)} · 商家榜第6）</div>
+          <div class="hero-big">${(ds.d30_verify_amt / 10000).toFixed(2)}<small>万实核</small></div>
+          <div style="font-size:11px;color:rgba(226,232,240,0.84)">成交 ${(ds.d30_gmv / 10000).toFixed(2)}万 · 退款 ${ds.d30_refund_rate_pct}% · 动销 ${ds.d30_active_stores}/30店</div>
+          <div class="hero-eq" style="margin-top:8px">
+            <div><span>视频播放</span><b>${(ds.d30_video_views / 10000).toFixed(1)}万</b></div><i>·</i>
+            <div><span>直播观看</span><b>${(ds.d30_live_views / 10000).toFixed(1)}万</b></div><i>·</i>
+            <div><span>新发视频</span><b>${ds.d30_new_videos}条</b></div>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card-title">
+            <h2 class="teal-bar">${dyMode === 'views' ? '近30日播放观看走势' : '近30日营业成交走势'}</h2>
+            <div class="seg-mini">
+              <button data-dy-mode="trade" class="${dyMode === 'trade' ? 'active' : ''}">成交</button>
+              <button data-dy-mode="views" class="${dyMode === 'views' ? 'active' : ''}">播放</button>
+            </div>
+          </div>
+          <div id="mpDyLiveDaily"></div>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:5px">${dyMode === 'views' ? '9/30后新发视频日增 + 直播观看（全口径官方播放 14.09万次）' : `11月 ${fmtWan(ds.nov_full_gmv, 1)} · 12月(1-28) ${fmtWan(ds.dec_mtd_gmv, 1)} · 红柱=12.28`}</div>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><h2>成交体裁拆解</h2><small>线下扫码 ${ds.d30_offline_scan_share_pct}%</small></div>
+          ${dy.format_split.slice(0, 5).map(f => `<div class="hbar"><span style="font-weight:700">${esc(f.label)}</span><span class="bt"><i class="${f.label === '直播' ? 'up' : ''}" style="width:${Math.max(4, f.amt / fmtMax * 100)}%;${f.label === '直播' ? '' : 'background:#0284C7'}"></i></span><span class="bv">${Number(f.share_pct).toFixed(0)}%</span></div>`).join('')}
+        </section>
+
+        <section class="card">
+          <div class="card-title"><h2>热销团单 Top 5</h2><small>按成交额</small></div>
+          ${dy.top_deals.slice(0, 5).map(d => `<div class="mt-deal-item"><div><div class="dn">${esc(d.name)}</div><div class="dm">${d.orders}单 · 退${Number(d.refund_rate_pct).toFixed(0)}% · 核${fmtWan(d.verify_amt, 1)}</div></div><div class="dv">${fmtWan(d.gmv, 1)}</div></div>`).join('')}
+        </section>
+
+        <section class="card">
+          <div class="card-title"><h2 class="teal-bar">抖音来客门店 Top 10</h2><small>点开看详情 ›</small></div>
+          <div class="store-list">
+            ${dyList.map((r, i) => `<button class="st-card tap" data-store="${esc(r.name)}" style="width:100%;text-align:left;padding:9px 11px">
+              <div class="st-head">
+                <div class="st-left"><span class="rk ${i < 3 ? 't' + (i + 1) : ''}">${i + 1}</span><div><div class="st-name">${esc(r.short)}</div><div class="st-sub">视频${r.video_cnt}条 · 播放${fmtExp(r.video_views)}</div></div></div>
+                <div class="st-right"><span class="st-amt">${fmtWan(r.gmv, 2)}</span><span class="st-sub">核${fmtWan(r.verify_amt, 1)} ›</span></div>
+              </div>
+            </button>`).join('')}
+          </div>
+        </section>`;
+      })() : '';
+
       return `${subBar}
+        ${dyTopHtml}
         <div class="hero-dark">
           ${LENS_BG}
-          <div class="hero-lbl">直播与内容矩阵（1–10月直播 · 11月评比）</div>
+          <div class="hero-lbl">历史基线 · 直播与内容矩阵（1–10月）</div>
           <div class="hero-big"><span data-count-key="m_live_ver" data-count="${(os.live_verify_10m / 10000).toFixed(1)}" data-dec="1">${(os.live_verify_10m / 10000).toFixed(1)}</span><small>万直播核销</small></div>
           <div style="font-size:11px;color:rgba(226,232,240,0.8)">达成 ${os.live_ach_pct}% · 10分钟内现场核销 ${os.live_instant_share_pct}% · 企微达成 ${os.wecom_pct_11m}%</div>
         </div>
@@ -1927,6 +1994,17 @@ window.__HF_BOOT = function () {
             <div class="s-kpi"><span>7天评/差</span><strong>+${s.mt_7d_reviews ?? 0}/${s.mt_7d_bad_reviews ?? 0}</strong></div>
           </div>
         </div>` : ''}
+        ${s.dy_30d_gmv != null ? `<div style="background:var(--card-soft);border:1px solid var(--line-2);border-left:3.5px solid #0284C7;border-radius:12px;padding:10px 11px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px"><b style="font-size:12px;color:var(--ink)">抖音来客实况</b><span class="micro-tag teal">${s.dy_score != null ? Number(s.dy_score).toFixed(1) + '分' : '近30天'}</span></div>
+          <div class="s-grid">
+            <div class="s-kpi"><span>30天成交</span><strong style="font-size:13px;white-space:nowrap">${fmtWan(s.dy_30d_gmv, 2)}</strong></div>
+            <div class="s-kpi"><span>30天核销</span><strong style="font-size:13px;white-space:nowrap">${fmtWan(s.dy_30d_verify_amt || 0, 2)}</strong></div>
+            <div class="s-kpi"><span>退款率</span><strong class="${(s.dy_30d_refund_rate || 0) >= 50 && (s.dy_30d_gmv || 0) >= 3000 ? 'down' : ''}">${s.dy_30d_gmv > 0 ? Number(s.dy_30d_refund_rate || 0).toFixed(0) + '%' : '—'}</strong></div>
+            <div class="s-kpi"><span>门店访问</span><strong style="font-size:12.5px;white-space:nowrap">${fmtExp(s.dy_30d_page_pv || 0)}次</strong></div>
+            <div class="s-kpi"><span>视频/播放</span><strong style="font-size:12.5px;white-space:nowrap">${s.dy_30d_video_cnt || 0}/${fmtExp(s.dy_30d_video_views || 0)}</strong></div>
+            <div class="s-kpi"><span>评/差评</span><strong>+${s.dy_new_reviews || 0}/${s.dy_new_bad_reviews || 0}</strong></div>
+          </div>
+        </div>` : ''}
         ${s.online_score_11m != null ? `<div class="s-grid">
           <div class="s-kpi"><span>11月线上分</span><strong>${Number(s.online_score_11m).toFixed(1)}</strong></div>
           <div class="s-kpi"><span>11月企微</span><strong class="${(s.wecom_pct_11m || 0) >= 100 ? 'up' : (s.wecom_pct_11m || 0) < 60 ? 'down' : ''}">${s.wecom_add_11m ?? 0}/${s.wecom_tgt_11m ?? 0}</strong></div>
@@ -2023,6 +2101,19 @@ window.__HF_BOOT = function () {
           { width: 340, height: 158 }
         );
       } else if (sub === 'online') {
+        if (D.douyin_live && document.getElementById('mpDyLiveDaily')) {
+          const dyMode = state.dyMode || 'trade';
+          const dt = D.douyin_live.daily_trend || [];
+          C.renderSimpleBars(document.getElementById('mpDyLiveDaily'),
+            dt.map((d, i) => ({
+              label: (i % 6 === 0 || i === dt.length - 1) ? d.day.slice(8) : '',
+              val: dyMode === 'views' ? d.total_views : d.gmv,
+              text: '',
+              color: i === dt.length - 1 ? '#D12028' : '#0284C7',
+            })),
+            { width: 344, height: 146 }
+          );
+        }
         C.renderSimpleBars(document.getElementById('mpLiveInstant'),
           D.online_matrix.live_verify_split.map(m => ({
             label: m.month.replace('月', ''), val: m.instant_share_pct, text: Number(m.instant_share_pct).toFixed(0) + '%',
@@ -2073,6 +2164,7 @@ window.__HF_BOOT = function () {
       state.tab = t.dataset.t;
       if (t.dataset.st) state.staffTab = t.dataset.st;
       if (t.dataset.focus === 'mpMtCard') state.userSub = 'meituan';
+      if (t.dataset.focus === 'dyLiveSection') state.userSub = 'online';
       if (t.dataset.focus) state.pendingFocus = t.dataset.focus;
       else window.scrollTo({ top: 0, behavior: 'instant' });
       render({ dir });
@@ -2083,6 +2175,7 @@ window.__HF_BOOT = function () {
     const st = e.target.closest('[data-st]'); if (st) { state.staffTab = st.dataset.st; render(); return; }
     const wm = e.target.closest('[data-wm]'); if (wm) { state.waveMode = wm.dataset.wm; render(); return; }
     const usub = e.target.closest('[data-usub]'); if (usub) { state.userSub = usub.dataset.usub; window.scrollTo({ top: 0, behavior: 'instant' }); render(); return; }
+    const dym = e.target.closest('[data-dy-mode]'); if (dym) { state.dyMode = dym.dataset.dyMode; render(); return; }
     const td = e.target.closest('[data-tdept]'); if (td) { state.taskDept = td.dataset.tdept; render(); return; }
     const th = e.target.closest('[data-thigh]'); if (th) { state.taskHighOnly = !state.taskHighOnly; render(); return; }
     const card = e.target.closest('[data-store]'); if (card) { openSheet(card.dataset.store); return; }
