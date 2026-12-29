@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
   <meta name="theme-color" content="#0B1324">
   <meta name="robots" content="noindex, nofollow">
-  <title>华丰眼镜 · 掌上经营看板 V4.2（小程序版）</title>
+  <title>华丰眼镜 · 掌上经营看板 V4.3（小程序版）</title>
   <style>/* 华丰眼镜 · 掌上经营看板 V4.0（蔡司视光冷白 × 黑曜石暗夜 · 镜片高光 · 滑动药丸）
  * 彻底去黄：极净冷白 #F4F6F9 × 纯白镜面卡 #FFFFFF × 深炭蓝黑 #0B1324 × 光学蓝 #0284C7
  * 涨跌色铁律：上升/增长 = 华丰红 (#D12028 / #FF4D57) | 下降/预警 = 翡翠青绿 (#0F8A5F / #2DD4A0)
@@ -500,7 +500,7 @@ body.store-mode #mpMain { padding-bottom: 32px !important; }
 
   <script>
 window.__HF_BOOT = function () {
-/* 华丰眼镜 · V4.2 双主题零依赖 SVG 可视化引擎（蔡司冷白 / 黑曜石暗夜）
+/* 华丰眼镜 · V4.3 双主题零依赖 SVG 可视化引擎（蔡司冷白 / 黑曜石暗夜）
  * 特性：明暗主题自适应 | 数值无缝补间(data-count-key) | 双环续转动画 | 光学镀膜辉光
  * 涨跌色铁律：上升/增长 = 华丰红 (#d12028 / #ff4d57) | 下降/预警 = 翡翠青绿 (#0f8a5f / #2dd4a0)
  */
@@ -1159,7 +1159,7 @@ window.__HF_BOOT = function () {
   };
 })(window);
 
-/* 华丰眼镜 · 掌上经营看板 V4.2（配镜均单拆解 · 视功能占比 · 店长专属权限版） */
+/* 华丰眼镜 · 掌上经营看板 V4.3（门店→员工→个人KPI下钻 · 归属修复） */
 (function () {
   const C = window.HFCharts;
   const esc = C.esc;
@@ -1178,9 +1178,74 @@ window.__HF_BOOT = function () {
   const ICON_SUN = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
   const ICON_MOON = '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
   const LENS_BG = `<svg class="hero-lens-bg" viewBox="0 0 180 180" fill="none" stroke="rgba(226,232,240,0.9)" stroke-width="1"><circle cx="110" cy="78" r="32"/><circle cx="110" cy="78" r="54"/><circle cx="110" cy="78" r="76" stroke-dasharray="4 6"/><circle cx="110" cy="78" r="98" stroke-opacity="0.55"/></svg>`;
-  const fmtWan = (v, d = 1) => Math.abs(Number(v || 0)) >= 10000 ? (Number(v) / 10000).toFixed(d) + '万' : Number(v || 0).toFixed(0) + '元';
+  const fmtWan = (v, d = 1) => Math.abs(Number(v || 0)) >= 10000 ? (Number(v) / 10000).toFixed(d) + '万' : Number(v || 0).toLocaleString('zh-CN', { maximumFractionDigits: 0 }) + '元';
+  const fmtExp = v => { const n = Number(v || 0); return n >= 10000 ? (n / 10000).toFixed(1) + '万' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : fmtMoney(n); };
   const fmtMoney = v => Number(v || 0).toLocaleString('zh-CN', { maximumFractionDigits: 0 });
   const dCls = v => v == null || Math.abs(v) < 0.05 ? 'flat' : v > 0 ? 'up' : 'down';
+
+  function openStaffSheetCore(e, opts = {}) {
+    const bm = opts.benchmarks || {};
+    const list = opts.list || [];
+    const idx = opts.idx != null ? opts.idx : list.findIndex(x => x.name === e.name);
+    const hasPrev = idx > 0;
+    const hasNext = idx >= 0 && idx < list.length - 1;
+    const perf = e.perf_amt != null ? e.perf_amt : (e.amt || 0);
+    const ordCnt = e.orders != null ? e.orders : (e.exams || 0);
+    const vfD = e.vf_detail || { adult_e: 0, pro_e: 0, youth_e: 0, basic_vf: 0 };
+    const ct = e.cat_tickets || { opt_orders: e.opt_orders || 0, opt_ticket: e.opt_ticket || 0, contact_orders: 0, contact_ticket: 0, sun_orders: 0, sun_ticket: 0, zero_orders: 0 };
+    const daily = e.daily_28 || [];
+    const cmp = (val, ref, unit = '') => {
+      if (val == null || ref == null || Number(val) === 0 && unit === '元') return '';
+      const diff = Number(val) - Number(ref);
+      const cls = Math.abs(diff) < 0.05 ? 'flat' : diff > 0 ? 'up' : 'down';
+      return `<small class="${cls}" style="font-size:10px;font-weight:700">较均${diff > 0 ? '+' : ''}${unit === '元' ? Math.round(diff) : diff.toFixed(1)}${unit}</small>`;
+    };
+
+    window.__HF_STAFF_CTX = { list, idx, opts };
+    document.getElementById('sheet').innerHTML = `
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div style="min-width:0">
+          <h3 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</h3>
+          <div style="font-size:11px;color:var(--muted)">${esc(e.role || (opts.src === 'optom' ? '验光师' : '销售/顾问'))} · ${esc(e.store_short || e.store || '')}${e.region ? ' · ' + esc(e.region) + '区' : ''}</div>
+        </div>
+        <div class="sheet-nav">
+          ${opts.fromStore ? `<button class="sheet-nav-btn tap" data-back-store="${esc(opts.fromStore)}">‹ 返回门店</button>` : ''}
+          ${list.length > 1 ? `<button class="sheet-nav-btn tap" data-pnav="-1" ${hasPrev ? '' : 'disabled'}>‹</button><button class="sheet-nav-btn tap" data-pnav="1" ${hasNext ? '' : 'disabled'}>›</button>` : ''}
+          <button class="mp-close tap" id="closeSheet">×</button>
+        </div>
+      </div>
+      <div class="sheet-body">
+        <div class="s-grid" style="grid-template-columns:repeat(2,1fr)">
+          <div class="s-kpi"><span>12月业绩</span><strong>${fmtWan(perf, 2)}</strong><small class="muted" style="font-size:10px">${fmtMoney(ordCnt)}单 · 综均${fmtMoney(e.avg_ticket || (ordCnt ? perf / ordCnt : 0))}元</small></div>
+          <div class="s-kpi" style="border-color:var(--teal);background:var(--teal-soft)"><span>纯配镜均单</span><strong>${e.opt_ticket > 0 ? fmtMoney(e.opt_ticket) + '元' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.opt_ticket, bm.opt_ticket, '元') : '<small class="muted" style="font-size:10px">0配镜单</small>'}</div>
+          <div class="s-kpi"><span>视功能占配镜</span><strong>${e.opt_orders > 0 ? Number(e.vf_of_opt_pct || 0).toFixed(1) + '%' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.vf_of_opt_pct, bm.vf_of_opt_pct, 'pp') : `<small class="muted" style="font-size:10px">视功能 ${e.vf_exams || 0} 单</small>`}</div>
+          <div class="s-kpi"><span>功能片占比</span><strong>${e.opt_orders > 0 ? Number(e.func_lens_pct || 0).toFixed(1) + '%' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.func_lens_pct, bm.func_lens_pct, 'pp') : ''}</div>
+          <div class="s-kpi"><span>会员绑卡率</span><strong>${e.bind_rate_pct != null ? Number(e.bind_rate_pct).toFixed(1) + '%' : '—'}</strong>${e.bind_rate_pct != null ? cmp(e.bind_rate_pct, bm.bind_rate_pct, 'pp') : ''}</div>
+          <div class="s-kpi"><span>折扣率 / KPI目标</span><strong>${esc(e.discount_rate && e.discount_rate !== '—' ? e.discount_rate : '待导入')}</strong><small class="muted" style="font-size:10px">个人目标表待接入</small></div>
+        </div>
+
+        <div class="card" style="padding:11px 12px">
+          <div class="card-title" style="margin-bottom:7px"><h2 class="teal-bar" style="font-size:13px">个人品类单均拆解</h2><small>占验光比 ${Number(e.vf_of_exam_pct || 0).toFixed(1)}%</small></div>
+          <div class="s-grid" style="grid-template-columns:repeat(2,1fr)">
+            <div class="s-kpi"><span>正向配镜</span><strong>${ct.opt_orders || 0}单 · ${ct.opt_ticket > 0 ? fmtMoney(ct.opt_ticket) + '元' : '—'}</strong></div>
+            <div class="s-kpi"><span>隐形/护理</span><strong>${ct.contact_orders || 0}单 · ${ct.contact_ticket > 0 ? fmtMoney(ct.contact_ticket) + '元' : '—'}</strong></div>
+            <div class="s-kpi"><span>纯太阳镜</span><strong>${ct.sun_orders || 0}单 · ${ct.sun_ticket > 0 ? fmtMoney(ct.sun_ticket) + '元' : '—'}</strong></div>
+            <div class="s-kpi"><span>0元保养/售后</span><strong>${ct.zero_orders || 0}单</strong></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5">视功能构成：成人E动力 <b>${vfD.adult_e || 0}</b> · E动力Pro <b>${vfD.pro_e || 0}</b> · 青少年E动力 <b>${vfD.youth_e || 0}</b> · 基础视功能 <b>${vfD.basic_vf || 0}</b></div>
+        </div>
+
+        <div><div style="font-size:13px;font-weight:800;margin-bottom:6px">12月个人逐日走势（28天）</div><div id="mpStaffChart"></div></div>
+        <div style="font-size:10.5px;color:var(--muted);line-height:1.45">说明：个人业绩取官方业绩表；品类均单与视功能明细按 12 月 ERP（跟踪员工优先，空缺回退收款人）统计。</div>
+      </div>`;
+    document.body.classList.add('sheet-open');
+    document.getElementById('sheetVeil').classList.add('show');
+    document.getElementById('sheet').classList.add('open');
+    if (daily.length) {
+      C.renderSimpleBars(document.getElementById('mpStaffChart'), daily.map((v, i) => ({ label: (i % 6 === 0 || i === 27) ? String(i + 1).padStart(2, '0') : '', val: v, text: '', color: i === 27 ? '#D12028' : '#0284C7' })), { width: 340, height: 112 });
+    }
+  }
 
   /* ==================== 手机端店长专属工作台（零泄漏单店加密视图） ==================== */
   if (window.HF_ROLE === 'store' && window.HF_STORE_DATA) {
@@ -1255,12 +1320,12 @@ window.__HF_BOOT = function () {
         </section>
 
         <section class="card">
-          <div class="card-title"><h2 class="teal-bar">本店员工实绩 (${staff.length}人)</h2><small>KPI表待导入</small></div>
+          <div class="card-title"><h2 class="teal-bar">本店员工实绩 (${staff.length}人)</h2><small>点开看个人KPI ›</small></div>
           <div class="store-list">
-            ${staff.map((e, i) => `<div class="st-card">
+            ${staff.map((e, i) => `<button class="st-card tap" data-sm-staff="${esc(e.name)}" style="width:100%;text-align:left">
               <div class="st-head">
                 <div class="st-left"><span class="rk ${i < 3 ? 't' + (i + 1) : ''}">${i + 1}</span><div><div class="st-name">${esc(e.name)}</div><div class="st-sub">${esc(e.role)} · ${e.opt_orders}配镜单</div></div></div>
-                <div class="st-right"><span class="st-amt">${fmtWan(e.perf_amt, 2)}</span><span class="st-sub">${e.opt_ticket > 0 ? '均' + fmtMoney(e.opt_ticket) : '—'}</span></div>
+                <div class="st-right"><span class="st-amt">${fmtWan(e.perf_amt, 2)}</span><span class="st-sub">${e.opt_ticket > 0 ? '均' + fmtMoney(e.opt_ticket) : '—'} ›</span></div>
               </div>
               <div class="st-meta">
                 <div style="display:flex;gap:4px">
@@ -1269,7 +1334,7 @@ window.__HF_BOOT = function () {
                   ${e.bind_rate_pct != null ? `<span class="micro-tag">绑卡 ${Number(e.bind_rate_pct).toFixed(0)}%</span>` : ''}
                 </div>
               </div>
-            </div>`).join('')}
+            </button>`).join('')}
           </div>
         </section>`;
       C.renderDualRings(document.getElementById('smMRing'), s.dec_vs_25full_pct || 0, SD.meta.dec_time_pct || 90.3, { size: 108, dark: true, label: '较去年' });
@@ -1277,6 +1342,27 @@ window.__HF_BOOT = function () {
       document.getElementById('smMThemeBtn')?.addEventListener('click', () => { applyTheme(C.isDarkTheme() ? 'light' : 'dark'); renderMobileStore(); });
       document.getElementById('smMSwitchBtn')?.addEventListener('click', () => { if (typeof window.hfSignOut === 'function') window.hfSignOut(); });
     }
+    document.addEventListener('click', e => {
+      const smSt = e.target.closest('[data-sm-staff]');
+      if (smSt) {
+        const list = s.staff_kpi || [];
+        const target = list.find(x => x.name === smSt.dataset.smStaff);
+        if (target) openStaffSheetCore(target, { list, benchmarks: bm });
+        return;
+      }
+      const pnav = e.target.closest('[data-pnav]');
+      if (pnav && window.__HF_STAFF_CTX) {
+        const ctx = window.__HF_STAFF_CTX;
+        const ni = ctx.idx + Number(pnav.dataset.pnav);
+        if (ni >= 0 && ni < ctx.list.length) openStaffSheetCore(ctx.list[ni], { ...ctx.opts, idx: ni });
+        return;
+      }
+      if (e.target.id === 'closeSheet' || e.target.id === 'sheetVeil') {
+        document.body.classList.remove('sheet-open');
+        document.getElementById('sheetVeil').classList.remove('show');
+        document.getElementById('sheet').classList.remove('open');
+      }
+    });
     renderMobileStore();
     return;
   }
@@ -1783,18 +1869,18 @@ window.__HF_BOOT = function () {
         <button class="fchip tap" data-st="approver">折扣签批审计</button>
       </div>
       ${list.length >= 3 ? `<div class="mp-pod">
-        <div><small>NO.2</small><b>${esc(list[1].name)}</b><strong>${fmtWan(valOf(list[1]), 2)}</strong><small>${esc(list[1].store_short)}</small></div>
-        <div class="p1"><small>NO.1 冠军</small><b>${esc(list[0].name)}</b><strong>${fmtWan(valOf(list[0]), 2)}</strong><small>${esc(list[0].store_short)}</small></div>
-        <div><small>NO.3</small><b>${esc(list[2].name)}</b><strong>${fmtWan(valOf(list[2]), 2)}</strong><small>${esc(list[2].store_short)}</small></div>
+        <button class="tap" data-staff="${esc(list[1].name)}" data-staff-src="${isSales ? 'sales' : 'optom'}" style="border:0;background:transparent;color:inherit;text-align:center"><small>NO.2</small><b>${esc(list[1].name)}</b><strong>${fmtWan(valOf(list[1]), 2)}</strong><small>${esc(list[1].store_short)}</small></button>
+        <button class="p1 tap" data-staff="${esc(list[0].name)}" data-staff-src="${isSales ? 'sales' : 'optom'}" style="border:0;text-align:center"><small>NO.1 冠军</small><b>${esc(list[0].name)}</b><strong>${fmtWan(valOf(list[0]), 2)}</strong><small>${esc(list[0].store_short)}</small></button>
+        <button class="tap" data-staff="${esc(list[2].name)}" data-staff-src="${isSales ? 'sales' : 'optom'}" style="border:0;background:transparent;color:inherit;text-align:center"><small>NO.3</small><b>${esc(list[2].name)}</b><strong>${fmtWan(valOf(list[2]), 2)}</strong><small>${esc(list[2].store_short)}</small></button>
       </div>` : ''}
       <div class="store-list">
-        ${list.slice(3).map((r, i) => `<div class="st-card">
+        ${list.slice(3).map((r, i) => `<button class="st-card tap" data-staff="${esc(r.name)}" data-staff-src="${isSales ? 'sales' : 'optom'}" style="width:100%;text-align:left">
           <div class="st-head">
             <div class="st-left"><span class="rk">${i + 4}</span><div><div class="st-name">${esc(r.name)}</div><div class="st-sub">${esc(r.store_short)} · ${esc(r.region)}区</div></div></div>
-            <div class="st-right"><span class="st-amt">${fmtWan(valOf(r), 2)}</span><span class="st-sub">${r.opt_ticket > 0 ? `配镜均${fmtMoney(r.opt_ticket)}` : (isSales ? `${r.orders}单` : `${r.exams}次`)}</span></div>
+            <div class="st-right"><span class="st-amt">${fmtWan(valOf(r), 2)}</span><span class="st-sub">${r.opt_ticket > 0 ? `配镜均${fmtMoney(r.opt_ticket)}` : (isSales ? `${r.orders}单` : `${r.exams}次`)} ›</span></div>
           </div>
           ${r.opt_orders > 0 ? `<div class="st-meta"><div style="display:flex;gap:4px"><span class="micro-tag teal">视功能 ${Number(r.vf_of_opt_pct || 0).toFixed(0)}%</span><span class="micro-tag gold">功能片 ${Number(r.func_lens_pct || 0).toFixed(0)}%</span>${isSales ? `<span class="micro-tag">绑卡 ${Number(r.bind_rate_pct || 0).toFixed(0)}%</span>` : ''}</div><span>${r.opt_orders}配镜单</span></div>` : ''}
-        </div>`).join('')}
+        </button>`).join('')}
       </div>`;
   }
 
@@ -1829,13 +1915,14 @@ window.__HF_BOOT = function () {
           <div class="s-kpi"><span>综合折让率</span><strong>${Number(s.discount_rate_pct).toFixed(1)}%</strong></div>
           <div class="s-kpi"><span>挂账欠款</span><strong class="${s.debt_amt < 0 ? 'down' : ''}">${s.debt_amt < 0 ? fmtMoney(Math.abs(s.debt_amt)) + '元' : '无'}</strong></div>
         </div>
+        ${(s.staff_kpi && s.staff_kpi.length) ? `<button type="button" class="tap" id="mpJumpStaff" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--teal-line);background:var(--teal-soft);color:var(--teal);font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;align-items:center"><span>本店员工（${s.staff_kpi.length} 人）· 点开看个人视功能与 KPI</span><span>›</span></button>` : ''}
         ${s.mt_tier ? `<div style="background:var(--card-soft);border:1px solid var(--line-2);border-left:3.5px solid var(--teal);border-radius:12px;padding:10px 11px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px"><b style="font-size:12px;color:var(--ink)">美团经营宝实况</b><span class="micro-tag ${s.mt_tier === '金牌' ? 'gold-tier' : s.mt_tier === '暂无等级' ? 'green' : 'bronze-tier'}">${esc(s.mt_tier)} · ${Math.round(s.poi_score)}分</span></div>
           <div class="s-grid">
             <div class="s-kpi"><span>美团/点评</span><strong>${s.mt_star ?? '—'}/${s.dp_star ?? '—'}</strong></div>
             <div class="s-kpi"><span>30天核销</span><strong>${fmtWan(s.mt_30d_verify_amt, 1)}</strong></div>
             <div class="s-kpi"><span>到店购券</span><strong class="${(s.mt_30d_instore_share || 0) >= 35 ? 'down' : ''}">${s.mt_30d_instore_share != null ? Number(s.mt_30d_instore_share).toFixed(0) + '%' : '—'}</strong></div>
-            <div class="s-kpi"><span>曝光/CTR</span><strong>${s.mt_30d_expose >= 10000 ? (s.mt_30d_expose / 10000).toFixed(1) + '万' : fmtMoney(s.mt_30d_expose)}/${Number(s.mt_30d_ctr || 0).toFixed(1)}%</strong></div>
+            <div class="s-kpi"><span>曝光/CTR</span><strong style="font-size:12.5px;white-space:nowrap">${fmtExp(s.mt_30d_expose)}/${Number(s.mt_30d_ctr || 0).toFixed(1)}%</strong></div>
             <div class="s-kpi"><span>竞品流失</span><strong class="down">${s.mt_30d_lost_comp ?? 0}人</strong></div>
             <div class="s-kpi"><span>7天评/差</span><strong>+${s.mt_7d_reviews ?? 0}/${s.mt_7d_bad_reviews ?? 0}</strong></div>
           </div>
@@ -1847,7 +1934,19 @@ window.__HF_BOOT = function () {
         </div>` : ''}
         ${s.note ? `<div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:11px;padding:9px 11px;font-size:12px;color:var(--ink-2)">${esc(s.note)}</div>` : ''}
         <div><div style="font-size:13px;font-weight:800;margin-bottom:6px">12月逐日走势（28天）</div><div id="mpSheetChart"></div></div>
-      </div>`;
+        ${(s.staff_kpi && s.staff_kpi.length) ? `<div id="mpSheetStaff">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px"><b style="font-size:13px">本店员工列表（点击看个人 KPI）</b><span style="font-size:10.5px;color:var(--muted)">${s.staff_kpi.length}人</span></div>
+          <div class="store-list">${s.staff_kpi.map((e, i) => `<button class="st-card tap" data-staff="${esc(e.name)}" data-from-store="${esc(s.name)}" style="width:100%;text-align:left;padding:10px 11px">
+            <div class="st-head">
+              <div class="st-left"><span class="rk ${i < 3 ? 't' + (i + 1) : ''}">${i + 1}</span><div><div class="st-name">${esc(e.name)}</div><div class="st-sub">${esc(e.role)} · ${e.opt_orders}配镜单</div></div></div>
+              <div class="st-right"><span class="st-amt">${fmtWan(e.perf_amt, 2)}</span><span class="st-sub">${e.opt_ticket > 0 ? '均' + fmtMoney(e.opt_ticket) : '—'} ›</span></div>
+            </div>
+            <div class="st-meta"><div style="display:flex;gap:4px">
+              ${e.opt_orders > 0 ? `<span class="micro-tag teal">视功能 ${Number(e.vf_of_opt_pct || 0).toFixed(0)}%</span><span class="micro-tag gold">功能片 ${Number(e.func_lens_pct || 0).toFixed(0)}%</span>` : ''}
+              ${e.bind_rate_pct != null ? `<span class="micro-tag">绑卡 ${Number(e.bind_rate_pct || 0).toFixed(0)}%</span>` : ''}
+            </div></div>
+          </button>`).join('')}</div>
+        </div>` : ''}`;
     document.body.classList.add('sheet-open');
     document.getElementById('sheetVeil').classList.add('show');
     document.getElementById('sheet').classList.add('open');
@@ -1987,6 +2086,32 @@ window.__HF_BOOT = function () {
     const td = e.target.closest('[data-tdept]'); if (td) { state.taskDept = td.dataset.tdept; render(); return; }
     const th = e.target.closest('[data-thigh]'); if (th) { state.taskHighOnly = !state.taskHighOnly; render(); return; }
     const card = e.target.closest('[data-store]'); if (card) { openSheet(card.dataset.store); return; }
+    if (e.target.closest('#mpJumpStaff')) { document.getElementById('mpSheetStaff')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    const bs = e.target.closest('[data-back-store]'); if (bs) { openSheet(bs.dataset.backStore); return; }
+    const pnav = e.target.closest('[data-pnav]');
+    if (pnav && window.__HF_STAFF_CTX) {
+      const ctx = window.__HF_STAFF_CTX;
+      const ni = ctx.idx + Number(pnav.dataset.pnav);
+      if (ni >= 0 && ni < ctx.list.length) openStaffSheetCore(ctx.list[ni], { ...ctx.opts, idx: ni });
+      return;
+    }
+    const stf = e.target.closest('[data-staff]');
+    if (stf) {
+      const nm = stf.dataset.staff;
+      const fromStore = stf.dataset.fromStore || '';
+      if (fromStore) {
+        const sObj = D.stores.find(x => x.name === fromStore);
+        const list = (sObj && sObj.staff_kpi) || [];
+        const target = list.find(x => x.name === nm);
+        if (target) openStaffSheetCore(target, { list, fromStore, benchmarks: D.benchmarks_dec || {} });
+      } else {
+        const src = stf.dataset.staffSrc === 'optom' ? 'optom' : 'sales';
+        const list = (src === 'sales' ? D.salespeople : D.optometrists.filter(x => !x.is_external)).slice(0, 30);
+        const target = list.find(x => x.name === nm);
+        if (target) openStaffSheetCore(target, { list, src, benchmarks: D.benchmarks_dec || {} });
+      }
+      return;
+    }
     if (e.target.id === 'closeSheet' || e.target.id === 'sheetVeil') closeSheet();
   });
 
@@ -2002,7 +2127,7 @@ window.__HF_BOOT = function () {
 };
 window.HF_PAGE = 'mobile';
   </script>
-  <script>/* Huafeng Optical Dashboard V4.2 · Multi-Role AES-256-GCM Access Gate */
+  <script>/* Huafeng Optical Dashboard V4.3 · Multi-Role AES-256-GCM Access Gate */
 (function () {
   var STORE_KEY = 'hf_gate_v2';
   var TTL_MS = 7 * 24 * 60 * 60 * 1000;
