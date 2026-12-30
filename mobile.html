@@ -1869,10 +1869,19 @@ window.__HF_BOOT = function () {
     if (sub === 'online') {
       const dy = D.douyin_live;
       const dyMode = state.dyMode || 'trade';
+      const dyAcctSort = state.dyAcctSort || 'views';
       const dyTopHtml = dy ? (() => {
         const ds = dy.summary;
         const fmtMax = Math.max(1, ...dy.format_split.map(x => x.amt));
         const dyList = [...dy.stores].filter(x => x.matched).sort((a, b) => (b.gmv - a.gmv) || (b.video_views - a.video_views)).slice(0, 10);
+        const dyAcctList = [...dy.accounts].sort((a, b) => {
+          if (dyAcctSort === 'posts') return (b.video_cnt - a.video_cnt) || (b.video_views - a.video_views);
+          if (dyAcctSort === 'gmv') return (b.gmv - a.gmv) || (b.video_views - a.video_views);
+          return (b.video_views - a.video_views) || (b.video_cnt - a.video_cnt);
+        });
+        const dyLastDay = (dy.daily_trend && dy.daily_trend.length) ? dy.daily_trend[dy.daily_trend.length - 1].day.slice(5).replace('-', '.') : '昨日';
+        const dyDecShort = dy.meta.dec_range ? `1-${Number(dy.meta.dec_range.slice(-2))}` : '累计';
+        const unboundAccts = dy.meta.unbound_account_stores || [];
         return `
         <div class="hero-dark" id="dyLiveSection">
           ${LENS_BG}
@@ -1895,7 +1904,7 @@ window.__HF_BOOT = function () {
             </div>
           </div>
           <div id="mpDyLiveDaily"></div>
-          <div style="font-size:10.5px;color:var(--muted);margin-top:5px">${dyMode === 'views' ? '9/30后新发视频日增 + 直播观看（全口径官方播放 14.09万次）' : `11月 ${fmtWan(ds.nov_full_gmv, 1)} · 12月(1-28) ${fmtWan(ds.dec_mtd_gmv, 1)} · 红柱=12.28`}</div>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:5px">${dyMode === 'views' ? `新发视频日增 + 直播观看（全口径官方播放 ${(ds.d30_video_views / 10000).toFixed(2)}万次）` : `11月 ${fmtWan(ds.nov_full_gmv, 1)} · 12月(${esc(dyDecShort)}) ${fmtWan(ds.dec_mtd_gmv, 1)} · 红柱=${esc(dyLastDay)}`}</div>
         </section>
 
         <section class="card">
@@ -1906,6 +1915,26 @@ window.__HF_BOOT = function () {
         <section class="card">
           <div class="card-title"><h2>热销团单 Top 5</h2><small>按成交额</small></div>
           ${dy.top_deals.slice(0, 5).map(d => `<div class="mt-deal-item"><div><div class="dn">${esc(d.name)}</div><div class="dm">${d.orders}单 · 退${Number(d.refund_rate_pct).toFixed(0)}% · 核${fmtWan(d.verify_amt, 1)}</div></div><div class="dv">${fmtWan(d.gmv, 1)}</div></div>`).join('')}
+        </section>
+
+        <section class="card" id="mpDyAcctMonitor">
+          <div class="card-title">
+            <h2 class="teal-bar">抖音官号全量监控（${dy.accounts.length}个号）</h2>
+            <div class="seg-mini">
+              <button data-dy-acct-sort="views" class="${dyAcctSort === 'views' ? 'active' : ''}">播放</button>
+              <button data-dy-acct-sort="posts" class="${dyAcctSort === 'posts' ? 'active' : ''}">发帖</button>
+              <button data-dy-acct-sort="gmv" class="${dyAcctSort === 'gmv' ? 'active' : ''}">成交</button>
+            </div>
+          </div>
+          <div class="store-list" style="max-height:420px;overflow-y:auto">
+            ${dyAcctList.map((a, i) => `<div class="st-card" style="padding:8px 10px">
+              <div class="st-head">
+                <div class="st-left"><span class="rk ${i < 3 ? 't' + (i + 1) : ''}">${i + 1}</span><div><div class="st-name">${esc(a.nick.replace('华丰眼镜', '').replace(/[（）()]/g, '') || '总部官号')}${a.store === '总部' ? ' <span class="micro-tag teal">总部</span>' : ''}</div><div class="st-sub">粉丝${fmtExp(a.fans)} · 新发<b class="${a.video_cnt === 0 ? 'down' : ''}">${a.video_cnt}</b>条</div></div></div>
+                <div class="st-right"><span class="st-amt">${fmtExp(a.video_views)}</span><span class="st-sub">${a.gmv > 0 ? '成交' + fmtWan(a.gmv, 1) : '赞' + fmtExp(a.video_likes || 0)}</span></div>
+              </div>
+            </div>`).join('')}
+          </div>
+          ${unboundAccts.length ? `<div style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.45">待绑定/待核对门店（${unboundAccts.length}家）：${esc(unboundAccts.join('、'))}</div>` : ''}
         </section>
 
         <section class="card">
@@ -2356,6 +2385,7 @@ window.__HF_BOOT = function () {
     const wm = e.target.closest('[data-wm]'); if (wm) { state.waveMode = wm.dataset.wm; render(); return; }
     const usub = e.target.closest('[data-usub]'); if (usub) { state.userSub = usub.dataset.usub; window.scrollTo({ top: 0, behavior: 'instant' }); render(); return; }
     const dym = e.target.closest('[data-dy-mode]'); if (dym) { state.dyMode = dym.dataset.dyMode; render(); return; }
+    const dyas = e.target.closest('[data-dy-acct-sort]'); if (dyas) { state.dyAcctSort = dyas.dataset.dyAcctSort; render(); return; }
     const td = e.target.closest('[data-tdept]'); if (td) { state.taskDept = td.dataset.tdept; render(); return; }
     const th = e.target.closest('[data-thigh]'); if (th) { state.taskHighOnly = !state.taskHighOnly; render(); return; }
     const card = e.target.closest('[data-store]'); if (card) { openSheet(card.dataset.store); return; }
