@@ -719,8 +719,8 @@ window.__HF_BOOT = function () {
     const initOut = reduceMotion() ? offOut : cOut * (1 - prevState.a / 100);
     const initIn = reduceMotion() ? offIn : cIn * (1 - prevState.p / 100);
 
-    const label = opts.label || '实绩 / 序时';
-    const diffStr = `${gap >= 0 ? '+' : ''}${gap.toFixed(1)}pp`;
+    const label = opts.label || '实际 / 进度';
+    const diffStr = `${gap >= 0 ? '+' : ''}${gap.toFixed(1)}%`;
 
     el.innerHTML = `<svg viewBox="0 0 ${size} ${size}" style="width:${size}px;height:${size}px;display:block;overflow:visible" role="img" aria-label="双同心进度环">
       <defs>
@@ -1005,7 +1005,7 @@ window.__HF_BOOT = function () {
   }
 
   /**
-   * 7. 6 档配镜价格带「K 型撕裂」双向图
+   * 7. 6 档配镜价格带高低价段分化双向图
    */
   function renderKTearChart(el, bands, opts = {}) {
     if (!el || !bands || !bands.length) return;
@@ -1040,7 +1040,7 @@ window.__HF_BOOT = function () {
       svg += `<text x="${txtX}" y="${cy + 4}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="${color}" style="font-variant-numeric:tabular-nums">${lblTxt}</text>`;
     });
 
-    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="配镜价格带K型撕裂图">${svg}</svg>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="配镜价格带高低价段分化图">${svg}</svg>`;
     bindTips(el);
   }
 
@@ -1257,8 +1257,8 @@ window.__HF_BOOT = function () {
     }).join('');
     return `<div class="mp-kpi-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-        <b style="font-size:12.5px;color:var(--ink)">${esc(title)}${ka.is_combined ? ' <span class="micro-tag teal">联考</span>' : ''}</b>
-        <span style="font-size:12px;font-weight:800;font-variant-numeric:tabular-nums">${Number(ka.erp_score).toFixed(1)}<small style="font-size:10px;color:var(--muted)">/${ka.erp_base_weight}基分</small></span>
+        <b style="font-size:12.5px;color:var(--ink)">${esc(title)}${ka.is_combined ? ' <span class="micro-tag teal">合考</span>' : ''}</b>
+        <span style="font-size:12px;font-weight:800;font-variant-numeric:tabular-nums">${Number(ka.erp_score).toFixed(1)}<small style="font-size:10px;color:var(--muted)">/${ka.erp_base_weight}基础分</small></span>
       </div>
       <div style="font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums">
         <div style="display:flex;justify-content:space-between"><span>目标 <b>${fmtWan(ka.dec_target, 1)}</b> · 完成 <b>${fmtWan(s.dec_yeji, 2)}</b></span><b class="${tCls === 'ok' ? 'up' : tCls === 'warn' ? 'down' : ''}">${tPct.toFixed(1)}%</b></div>
@@ -1273,7 +1273,7 @@ window.__HF_BOOT = function () {
     const rows = e && e.kpi_dec;
     if (!rows || !rows.length) return '';
     return `<div class="card" style="padding:10px 12px">
-      <div class="card-title" style="margin-bottom:7px"><h2 class="teal-bar" style="font-size:13px">个人 7 项 KPI 实绩</h2><small>店内均摊参考线</small></div>
+      <div class="card-title" style="margin-bottom:7px"><h2 class="teal-bar" style="font-size:13px">个人 7 项 KPI 完成情况</h2><small>店内均摊参考线</small></div>
       <div class="mp-staff-kpi-grid">${rows.map(r => {
         const p = r.pct != null ? Number(r.pct) : 0;
         return `<div class="mp-staff-kpi">
@@ -1325,9 +1325,9 @@ window.__HF_BOOT = function () {
         <div class="s-grid" style="grid-template-columns:repeat(2,1fr)">
           <div class="s-kpi"><span>12月业绩</span><strong>${fmtWan(perf, 2)}</strong><small class="muted" style="font-size:10px">${fmtMoney(ordCnt)}单 · 综均${fmtMoney(e.avg_ticket || (ordCnt ? perf / ordCnt : 0))}元</small></div>
           <div class="s-kpi" style="border-color:var(--teal);background:var(--teal-soft)"><span>纯配镜均单</span><strong>${e.opt_ticket > 0 ? fmtMoney(e.opt_ticket) + '元' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.opt_ticket, bm.opt_ticket, '元') : '<small class="muted" style="font-size:10px">0配镜单</small>'}</div>
-          <div class="s-kpi"><span>视功能占配镜</span><strong>${e.opt_orders > 0 ? Number(e.vf_of_opt_pct || 0).toFixed(1) + '%' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.vf_of_opt_pct, bm.vf_of_opt_pct, 'pp') : `<small class="muted" style="font-size:10px">视功能 ${e.vf_exams || 0} 单</small>`}</div>
-          <div class="s-kpi"><span>功能片占比</span><strong>${e.opt_orders > 0 ? Number(e.func_lens_pct || 0).toFixed(1) + '%' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.func_lens_pct, bm.func_lens_pct, 'pp') : ''}</div>
-          <div class="s-kpi"><span>会员绑卡率</span><strong>${e.bind_rate_pct != null ? Number(e.bind_rate_pct).toFixed(1) + '%' : '—'}</strong>${e.bind_rate_pct != null ? cmp(e.bind_rate_pct, bm.bind_rate_pct, 'pp') : ''}</div>
+          <div class="s-kpi"><span>视功能占配镜</span><strong>${e.opt_orders > 0 ? Number(e.vf_of_opt_pct || 0).toFixed(1) + '%' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.vf_of_opt_pct, bm.vf_of_opt_pct, '%') : `<small class="muted" style="font-size:10px">视功能 ${e.vf_exams || 0} 单</small>`}</div>
+          <div class="s-kpi"><span>功能片占比</span><strong>${e.opt_orders > 0 ? Number(e.func_lens_pct || 0).toFixed(1) + '%' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.func_lens_pct, bm.func_lens_pct, '%') : ''}</div>
+          <div class="s-kpi"><span>会员绑卡率</span><strong>${e.bind_rate_pct != null ? Number(e.bind_rate_pct).toFixed(1) + '%' : '—'}</strong>${e.bind_rate_pct != null ? cmp(e.bind_rate_pct, bm.bind_rate_pct, '%') : ''}</div>
           <div class="s-kpi"><span>折扣率 / 参考达标</span><strong>${esc(e.discount_rate && e.discount_rate !== '—' ? e.discount_rate : '—')}</strong><small class="muted" style="font-size:10px">${kpiTot ? `参考 ${kpiHit}/${kpiTot} 项过线` : '暂无均摊线'}</small></div>
         </div>
 
@@ -1376,7 +1376,7 @@ window.__HF_BOOT = function () {
         tips.push({ bonus: true, title: `冲刺达标拿 +5 分 · ${it.name}`, text: `当前 ${it.actual}/${it.target}${it.unit}（${it.pct}%），再差 ${it.gap}${it.unit} 触发 +5 分奖励。` });
       });
       if (s.dec_opt_ticket < (bm.opt_ticket || 0)) tips.push({ title: '提升纯配镜均单', text: `本店 ${fmtMoney(s.dec_opt_ticket)} 元，低于全司均值 ${fmtMoney(bm.opt_ticket)} 元，强化功能镜片需求挖掘。` });
-      if (s.dec_vf_of_opt_pct < (bm.vf_of_opt_pct || 0)) tips.push({ title: '拉升视功能渗透', text: `当前 ${Number(s.dec_vf_of_opt_pct).toFixed(1)}%（全司均 ${bm.vf_of_opt_pct}%），推荐视疲劳/青少年做视觉E动力评估。` });
+      if (s.dec_vf_of_opt_pct < (bm.vf_of_opt_pct || 0)) tips.push({ title: '提高视功能检查比例', text: `当前 ${Number(s.dec_vf_of_opt_pct).toFixed(1)}%（全司均 ${bm.vf_of_opt_pct}%），推荐视疲劳/青少年做视觉E动力评估。` });
       if (s.member_bind_rate < 45) tips.push({ title: '补齐会员绑卡率', text: `当前 ${Number(s.member_bind_rate).toFixed(1)}%（全司均 ${bm.bind_rate_pct}%），结账环节逐单落实入会与企微承接。` });
       if (s.mt_tier && s.mt_tier !== '金牌') tips.push({ title: '冲刺美团金牌', text: `当前「${s.mt_tier}」（${Math.round(s.poi_score || 0)}分），抓紧评价回复与团单转化。` });
       if ((s.dy_30d_gmv || 0) >= 5000 && (s.dy_30d_refund_rate || 0) >= 50) tips.push({ title: '压降抖音退款率', text: `30天抖音成交 ${fmtMoney(s.dy_30d_gmv)} 元，退款率 ${Number(s.dy_30d_refund_rate).toFixed(0)}%，核查到店核销话术。` });
@@ -1419,12 +1419,12 @@ window.__HF_BOOT = function () {
 
         <div class="s-grid" style="grid-template-columns:repeat(2,1fr)">
           <div class="s-kpi"><span>纯配镜均单</span><strong>${fmtMoney(s.dec_opt_ticket)}元</strong>${cmpMini(s.dec_opt_ticket, bm.opt_ticket, '元')}</div>
-          <div class="s-kpi"><span>视功能占配镜</span><strong>${Number(s.dec_vf_of_opt_pct || 0).toFixed(1)}%</strong>${cmpMini(s.dec_vf_of_opt_pct, bm.vf_of_opt_pct, 'pp')}</div>
-          <div class="s-kpi"><span>功能片占比</span><strong>${Number(s.dec_func_lens_pct || 0).toFixed(1)}%</strong>${cmpMini(s.dec_func_lens_pct, bm.func_lens_pct, 'pp')}</div>
-          <div class="s-kpi"><span>会员绑卡率</span><strong>${Number(s.member_bind_rate || 0).toFixed(1)}%</strong>${cmpMini(s.member_bind_rate, bm.bind_rate_pct, 'pp')}</div>
+          <div class="s-kpi"><span>视功能占配镜</span><strong>${Number(s.dec_vf_of_opt_pct || 0).toFixed(1)}%</strong>${cmpMini(s.dec_vf_of_opt_pct, bm.vf_of_opt_pct, '%')}</div>
+          <div class="s-kpi"><span>功能片占比</span><strong>${Number(s.dec_func_lens_pct || 0).toFixed(1)}%</strong>${cmpMini(s.dec_func_lens_pct, bm.func_lens_pct, '%')}</div>
+          <div class="s-kpi"><span>会员绑卡率</span><strong>${Number(s.member_bind_rate || 0).toFixed(1)}%</strong>${cmpMini(s.member_bind_rate, bm.bind_rate_pct, '%')}</div>
           <div class="s-kpi"><span>综合折让/签批</span><strong>${Number(s.discount_rate_pct || 0).toFixed(1)}%</strong><small class="muted" style="font-size:10px">签批 ${s.approved_cnt || 0} 单</small></div>
           <div class="s-kpi"><span>美团牌级</span><strong>${esc(s.mt_tier || '未关联')}${s.poi_score != null ? ' ' + Math.round(s.poi_score) : ''}</strong><small class="muted" style="font-size:10px">核销 ${s.mt_30d_verify_amt ? fmtWan(s.mt_30d_verify_amt, 1) : '—'}</small></div>
-          <div class="s-kpi" style="grid-column:span 2"><span>抖音来客（本店近30天）</span><strong style="font-size:14px">${s.dy_30d_gmv != null ? `核销 ${fmtWan(s.dy_30d_verify_amt || 0, 2)} · 播放 ${fmtExp(s.dy_30d_video_views || 0)}` : '暂未关联独立抖音POI'}</strong><small class="muted" style="font-size:10px">${s.dy_30d_gmv != null ? `成交 ${fmtWan(s.dy_30d_gmv, 2)} · 退 ${Number(s.dy_30d_refund_rate || 0).toFixed(0)}% · 关联视频 ${s.dy_30d_video_cnt || 0} 条` : ''}</small></div>
+          <div class="s-kpi" style="grid-column:span 2"><span>抖音来客（本店近30天）</span><strong style="font-size:14px">${s.dy_30d_gmv != null ? `核销 ${fmtWan(s.dy_30d_verify_amt || 0, 2)} · 播放 ${fmtExp(s.dy_30d_video_views || 0)}` : '暂未关联抖音门店'}</strong><small class="muted" style="font-size:10px">${s.dy_30d_gmv != null ? `成交 ${fmtWan(s.dy_30d_gmv, 2)} · 退 ${Number(s.dy_30d_refund_rate || 0).toFixed(0)}% · 关联视频 ${s.dy_30d_video_cnt || 0} 条` : ''}</small></div>
         </div>
 
         <section class="card">
@@ -1438,7 +1438,7 @@ window.__HF_BOOT = function () {
         </section>
 
         <section class="card">
-          <div class="card-title"><h2 class="teal-bar">本店员工实绩 (${staff.length}人)</h2><small>点开看个人7项KPI ›</small></div>
+          <div class="card-title"><h2 class="teal-bar">本店员工个人业绩 (${staff.length}人)</h2><small>点开看个人7项KPI ›</small></div>
           <div class="store-list">
             ${staff.map((e, i) => `<button class="st-card tap" data-sm-staff="${esc(e.name)}" style="width:100%;text-align:left">
               <div class="st-head">
@@ -1598,7 +1598,7 @@ window.__HF_BOOT = function () {
     const prev = list.reduce((a, s) => a + smOf(s).prev, 0);
     const orders = list.reduce((a, s) => a + smOf(s).orders, 0);
     const yoy = prev > 0 ? (rev - prev) / prev * 100 : null;
-    const lbl = { dec: `12月累计业绩（${MD.decRange}）`, today: `今日实收（${MD.liveDay}）`, full: '2026 全年累计', ytd: '1–11月 POS 实收' }[state.period];
+    const lbl = { dec: `12月累计业绩（${MD.decRange}）`, today: `今日实收（${MD.liveDay}）`, full: '2026 全年累计', ytd: '1–11月系统实收' }[state.period];
     const warn = [...list].filter(s => !s.is_new_or_relocated).sort((a, b) => (smOf(a).yoy ?? 999) - (smOf(b).yoy ?? 999)).slice(0, 3);
     const regMax = Math.max(1, ...D.regions.map(r => state.period === 'today' ? r.day28_yeji : state.period === 'full' ? r.full_26 : state.period === 'ytd' ? r.ytd_26 : r.dec_yeji));
     const ops = D.boss_ops, tg = D.task_governance, ml = D.meituan_live.summary;
@@ -1759,7 +1759,7 @@ window.__HF_BOOT = function () {
             const nt = (a.near_bonus_items || [])[0];
             return `<button class="st-card tap" data-store="${esc(s.name)}">
               <div class="st-head">
-                <div class="st-left"><span class="rk ${i < 3 ? 't' + (i + 1) : ''}">${i + 1}</span><div><div class="st-name">${esc(s.short)}${a.is_combined ? ' <span class="micro-tag teal">联考</span>' : ''}</div><div class="st-sub">店长 ${esc(a.manager || '—')} · ${esc(s.region)}区</div></div></div>
+                <div class="st-left"><span class="rk ${i < 3 ? 't' + (i + 1) : ''}">${i + 1}</span><div><div class="st-name">${esc(s.short)}${a.is_combined ? ' <span class="micro-tag teal">合考</span>' : ''}</div><div class="st-sub">店长 ${esc(a.manager || '—')} · ${esc(s.region)}区</div></div></div>
                 <div class="st-right"><span class="st-amt ${a.erp_score >= 90 ? 'up' : a.erp_score < 60 ? 'down' : ''}">${Number(a.erp_score).toFixed(1)}分</span><span class="st-sub">目标 ${tp.toFixed(0)}%</span></div>
               </div>
               <div class="st-mid"><div class="st-bar"><i class="${tp >= MD.timePct ? 'up' : 'down'}" style="width:${Math.min(100, tp)}%"></i></div><span style="font-size:10.5px;font-weight:700;color:var(--ink-2)">达标${a.achieved_count}/${a.erp_item_count}</span></div>
@@ -1810,7 +1810,7 @@ window.__HF_BOOT = function () {
       </div>`;
   }
 
-  /* ==================== Tab 3: 用户 / 美团 / 抖红直播 ==================== */
+  /* ==================== Tab 3: 用户 / 美团 / 抖音 ==================== */
   function renderUsers() {
     const ca = D.customer_assets, ops = D.boss_ops, ml = D.meituan_live, ms = ml.summary, tc = ms.tier_counts;
     const om = D.online_matrix, os = om.summary, oa = om.official_accounts;
@@ -1821,7 +1821,7 @@ window.__HF_BOOT = function () {
     const subBar = `<div class="seg-mini" style="display:grid;grid-template-columns:repeat(3,1fr);width:100%;padding:3px" role="tablist">
       <button class="tap ${sub === 'member' ? 'active' : ''}" data-usub="member" style="padding:7px 0;font-size:12px">会员与结构</button>
       <button class="tap ${sub === 'meituan' ? 'active' : ''}" data-usub="meituan" style="padding:7px 0;font-size:12px">美团实况</button>
-      <button class="tap ${sub === 'online' ? 'active' : ''}" data-usub="online" style="padding:7px 0;font-size:12px">抖红直播</button>
+      <button class="tap ${sub === 'online' ? 'active' : ''}" data-usub="online" style="padding:7px 0;font-size:12px">抖音</button>
     </div>`;
 
     if (sub === 'meituan') {
@@ -1834,7 +1834,7 @@ window.__HF_BOOT = function () {
         </div>
 
         <section class="card">
-          <div class="card-title"><h2 class="teal-bar">美团流量 → 核销漏斗</h2><small>CTR ${ms.d30_ctr_pct}%</small></div>
+          <div class="card-title"><h2 class="teal-bar">美团流量 → 核销漏斗</h2><small>点击率 ${ms.d30_ctr_pct}%</small></div>
           <div id="mpMtFunnel"></div>
         </section>
 
@@ -1878,7 +1878,7 @@ window.__HF_BOOT = function () {
           ${LENS_BG}
           <div class="hero-lbl">抖音来客实账（${esc(dy.meta.date_range)} · 商家榜第6）</div>
           <div class="hero-big">${(ds.d30_verify_amt / 10000).toFixed(2)}<small>万实核</small></div>
-          <div style="font-size:11px;color:rgba(226,232,240,0.84)">成交 ${(ds.d30_gmv / 10000).toFixed(2)}万 · 退款 ${ds.d30_refund_rate_pct}% · 动销 ${ds.d30_active_stores}/30店</div>
+          <div style="font-size:11px;color:rgba(226,232,240,0.84)">成交 ${(ds.d30_gmv / 10000).toFixed(2)}万 · 退款 ${ds.d30_refund_rate_pct}% · 有单 ${ds.d30_active_stores}/30店</div>
           <div class="hero-eq" style="margin-top:8px">
             <div><span>视频播放</span><b>${(ds.d30_video_views / 10000).toFixed(1)}万</b></div><i>·</i>
             <div><span>直播观看</span><b>${(ds.d30_live_views / 10000).toFixed(1)}万</b></div><i>·</i>
@@ -1899,7 +1899,7 @@ window.__HF_BOOT = function () {
         </section>
 
         <section class="card">
-          <div class="card-title"><h2>成交体裁拆解</h2><small>线下扫码 ${ds.d30_offline_scan_share_pct}%</small></div>
+          <div class="card-title"><h2>成交来源拆解</h2><small>线下扫码 ${ds.d30_offline_scan_share_pct}%</small></div>
           ${dy.format_split.slice(0, 5).map(f => `<div class="hbar"><span style="font-weight:700">${esc(f.label)}</span><span class="bt"><i class="${f.label === '直播' ? 'up' : ''}" style="width:${Math.max(4, f.amt / fmtMax * 100)}%;${f.label === '直播' ? '' : 'background:#0284C7'}"></i></span><span class="bv">${Number(f.share_pct).toFixed(0)}%</span></div>`).join('')}
         </section>
 
@@ -1925,7 +1925,7 @@ window.__HF_BOOT = function () {
         ${dyTopHtml}
         <div class="hero-dark">
           ${LENS_BG}
-          <div class="hero-lbl">历史基线 · 直播与内容矩阵（1–10月）</div>
+          <div class="hero-lbl">历史对照 · 1–10月直播与内容</div>
           <div class="hero-big"><span data-count-key="m_live_ver" data-count="${(os.live_verify_10m / 10000).toFixed(1)}" data-dec="1">${(os.live_verify_10m / 10000).toFixed(1)}</span><small>万直播核销</small></div>
           <div style="font-size:11px;color:rgba(226,232,240,0.8)">达成 ${os.live_ach_pct}% · 10分钟内现场核销 ${os.live_instant_share_pct}% · 企微达成 ${os.wecom_pct_11m}%</div>
         </div>
@@ -1937,7 +1937,7 @@ window.__HF_BOOT = function () {
         </section>
 
         <section class="card">
-          <div class="card-title"><h2>10月抖+红与官号现状</h2><small>${os.oct_dy_hits + os.oct_xhs_hits} 爆款</small></div>
+          <div class="card-title"><h2>10月抖音/小红书与官号</h2><small>${os.oct_dy_hits + os.oct_xhs_hits} 爆款</small></div>
           <div class="s-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:8px">
             <div class="s-kpi"><span>抖音10月浏览</span><strong>${fmtMoney(os.oct_dy_views)} 次</strong><small class="down" style="font-size:10px">同比 ${os.oct_dy_yoy}% · ${os.oct_dy_posts}条</small></div>
             <div class="s-kpi"><span>小红书10月浏览</span><strong>${fmtMoney(os.oct_xhs_views)} 次</strong><small class="down" style="font-size:10px">同比 ${os.oct_xhs_yoy}% · ${os.oct_xhs_posts}条</small></div>
@@ -1968,7 +1968,7 @@ window.__HF_BOOT = function () {
       </div>
 
       <section class="card">
-        <div class="card-title"><h2 class="teal-bar">12月会员绑定与复购体检</h2><small>严格脱敏</small></div>
+        <div class="card-title"><h2 class="teal-bar">12月会员绑定与复购体检</h2><small>隐私已保护</small></div>
         <div class="s-grid" style="grid-template-columns:repeat(2,1fr)">
           <div class="s-kpi"><span>会员绑卡率</span><strong class="${ca.dec_bind_rate_pct >= 50 ? 'up' : 'down'}">${ca.dec_bind_rate_pct}%</strong><small class="muted" style="font-size:10px">${fmtMoney(ca.dec_carded_orders)} / ${fmtMoney(ca.dec_total_orders)} 单</small></div>
           <div class="s-kpi"><span>去重活跃会员</span><strong>${fmtMoney(ca.dec_unique_members)} 人</strong><small class="muted" style="font-size:10px">12月到店消费</small></div>
@@ -2009,9 +2009,9 @@ window.__HF_BOOT = function () {
         <div style="font-size:11px;color:var(--muted);margin-top:6px">15:00–19:00 占全天 <b style="color:var(--ink)">${ops.hourly_traffic.golden_share_pct}%</b>（${fmtMoney(ops.hourly_traffic.golden_orders)}单）。</div>
       </section>
 
-      <section class="card"><div class="card-title"><h2>配镜价格带 K 型撕裂</h2><small>1–11月同比</small></div><div id="mpKTear"></div></section>
+      <section class="card"><div class="card-title"><h2>配镜价格带分化</h2><small>1–11月同比</small></div><div id="mpKTear"></div></section>
       <section class="card"><div class="card-title"><h2>12月支付渠道占比</h2><small>ERP 实时</small></div><div id="mpPayDonut"></div></section>
-      <section class="card"><div class="card-title"><h2>12月顾客年龄画像</h2><small>已脱敏</small></div><div id="mpAgeDonut"></div></section>
+      <section class="card"><div class="card-title"><h2>12月顾客年龄画像</h2><small>隐私已保护</small></div><div id="mpAgeDonut"></div></section>
       <section class="card">
         <div class="card-title"><h2 class="teal-bar">专业度与镜片标签</h2><small>定片 ${ops.professional.custom_vs_stock.custom_share_pct}%</small></div>
         <div class="tag-cloud">${ops.professional.key_tags.map(t => `<span class="tchip">${esc(t.tag)}<b>${fmtMoney(t.cnt)}</b></span>`).join('')}</div>
@@ -2161,7 +2161,7 @@ window.__HF_BOOT = function () {
             <div class="s-kpi"><span>美团/点评</span><strong>${s.mt_star ?? '—'}/${s.dp_star ?? '—'}</strong></div>
             <div class="s-kpi"><span>30天核销</span><strong>${fmtWan(s.mt_30d_verify_amt, 1)}</strong></div>
             <div class="s-kpi"><span>到店购券</span><strong class="${(s.mt_30d_instore_share || 0) >= 35 ? 'down' : ''}">${s.mt_30d_instore_share != null ? Number(s.mt_30d_instore_share).toFixed(0) + '%' : '—'}</strong></div>
-            <div class="s-kpi"><span>曝光/CTR</span><strong style="font-size:12.5px;white-space:nowrap">${fmtExp(s.mt_30d_expose)}/${Number(s.mt_30d_ctr || 0).toFixed(1)}%</strong></div>
+            <div class="s-kpi"><span>曝光/点击率</span><strong style="font-size:12.5px;white-space:nowrap">${fmtExp(s.mt_30d_expose)}/${Number(s.mt_30d_ctr || 0).toFixed(1)}%</strong></div>
             <div class="s-kpi"><span>竞品流失</span><strong class="down">${s.mt_30d_lost_comp ?? 0}人</strong></div>
             <div class="s-kpi"><span>7天评/差</span><strong>+${s.mt_7d_reviews ?? 0}/${s.mt_7d_bad_reviews ?? 0}</strong></div>
           </div>
@@ -2180,7 +2180,7 @@ window.__HF_BOOT = function () {
         ${s.online_score_11m != null ? `<div class="s-grid">
           <div class="s-kpi"><span>11月线上分</span><strong>${Number(s.online_score_11m).toFixed(1)}</strong></div>
           <div class="s-kpi"><span>11月企微</span><strong class="${(s.wecom_pct_11m || 0) >= 100 ? 'up' : (s.wecom_pct_11m || 0) < 60 ? 'down' : ''}">${s.wecom_add_11m ?? 0}/${s.wecom_tgt_11m ?? 0}</strong></div>
-          <div class="s-kpi"><span>10月抖+红</span><strong>${fmtMoney((s.dy_views_10m || 0) + (s.xhs_views_10m || 0))}</strong></div>
+          <div class="s-kpi"><span>10月抖/红</span><strong>${fmtMoney((s.dy_views_10m || 0) + (s.xhs_views_10m || 0))}</strong></div>
         </div>` : ''}
         ${s.note ? `<div style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);border-radius:11px;padding:9px 11px;font-size:12px;color:var(--ink-2)">${esc(s.note)}</div>` : ''}
         <div><div style="font-size:13px;font-weight:800;margin-bottom:6px">12月逐日走势（${MD.decDays}天）</div><div id="mpSheetChart"></div></div>
