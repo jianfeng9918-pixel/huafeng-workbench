@@ -1488,8 +1488,12 @@ window.__HF_BOOT = function () {
 
   function getMetaDates(meta) {
     const m = meta || {};
+    const ld = m.live_date || '2026-12-30';
+    const mo = Number(ld.slice(5, 7)) || 12;
     return {
-      liveDate: m.live_date || '2026-12-30',
+      liveDate: ld,
+      monthNum: mo,
+      monthLabel: `${mo}月`,
       liveDay: m.live_day_label || '12.30',
       decRange: m.dec_range_label || '1–30日',
       decDays: Number(m.dec_days_elapsed || 30),
@@ -1508,8 +1512,8 @@ window.__HF_BOOT = function () {
       if (it.manual) {
         return `<div class="kpi-sc-row is-manual">
           <span class="kpi-sc-name">${esc(it.name)}</span>
-          <div class="kpi-sc-mid"><span class="muted" style="font-size:11px">${esc(it.remark || '营运部月终手工评定')}</span></div>
-          <span class="kpi-badge-manual">待营运部打分</span>
+          <div class="kpi-sc-mid"><span class="muted" style="font-size:11px">${esc(it.remark || '月终手工评定')}</span></div>
+          <span class="kpi-badge-manual">${esc(it.status_label || '待月终打分')}</span>
           <span class="kpi-sc-pts"><small>${it.weight > 0 ? it.weight + '分' : '+5/例'}</small></span>
         </div>`;
       }
@@ -1535,12 +1539,12 @@ window.__HF_BOOT = function () {
     }).join('');
     return `<section class="kpi-scorecard">
       <div class="kpi-sc-head">
-        <h3>${opts.title || '12月官方 KPI 绩效考核打分卡'}${ka.is_combined ? ' <span class="tag teal">西站2店合并考核</span>' : ''}${ka.manager ? ` <span class="tag">店长 ${esc(ka.manager)}${ka.assistant ? ' / 店助 ' + esc(ka.assistant) : ''}</span>` : ''}</h3>
+        <h3>${opts.title || (md.monthLabel + '官方 KPI 绩效考核打分卡')}${ka.is_combined ? ' <span class="tag teal">西站2店合并考核</span>' : ''}${ka.manager ? ` <span class="tag">店长 ${esc(ka.manager)}${ka.assistant ? ' / 店助 ' + esc(ka.assistant) : ''}</span>` : ''}</h3>
         <div class="kpi-sc-score">${Number(ka.erp_score).toFixed(1)}<small>/ ${ka.erp_base_weight}基础分（达标${ka.achieved_count}/${ka.erp_item_count}）</small></div>
       </div>
       <div class="kpi-sc-target">
         <div class="kpi-sc-target-row">
-          <span>官方12月目标 <b>${fmtWan(ka.dec_target, 1)}</b> · 已完成 <b>${fmtWan(s.dec_yeji, 2)}</b>${ka.target_note ? ` <span class="muted" style="font-size:11px">（${esc(ka.target_note)}）</span>` : ''}</span>
+          <span>官方${md.monthLabel}目标 <b>${fmtWan(ka.dec_target, 1)}</b> · 已完成 <b>${fmtWan(s.dec_yeji, 2)}</b>${ka.target_note ? ` <span class="muted" style="font-size:11px">（${esc(ka.target_note)}）</span>` : ''}</span>
           <span class="${tCls === 'ok' ? 'up' : tCls === 'warn' ? 'down' : ''}"><b>${tPct != null ? tPct.toFixed(1) + '%' : '—'}</b> · ${gapTxt}（时间进度 ${md.timePct}%）</span>
         </div>
         <div class="kpi-sc-track">
@@ -1557,7 +1561,7 @@ window.__HF_BOOT = function () {
     const rows = e && e.kpi_dec;
     if (!rows || !rows.length) return '';
     return `<section>
-      <div class="panel-head" style="margin-bottom:6px"><h2 class="teal-bar" style="font-size:14.5px">12月个人 7 项 KPI 完成情况</h2><span class="meta">店内均摊参考 · 店长可按能力调配</span></div>
+      <div class="panel-head" style="margin-bottom:6px"><h2 class="teal-bar" style="font-size:14.5px">当月个人 7 项 KPI 完成情况</h2><span class="meta">店内均摊参考 · 店长可按能力调配</span></div>
       <div class="staff-kpi-grid">${rows.map(r => {
         const p = r.pct != null ? Number(r.pct) : 0;
         const ok = r.achieved_ref;
@@ -1838,7 +1842,7 @@ window.__HF_BOOT = function () {
 
   const MD = getMetaDates(D.meta);
   const PERIODS = [
-    { id: 'dec', label: `12月(${MD.decRange})` },
+    { id: 'dec', label: `${MD.monthLabel}(${MD.decRange})` },
     { id: 'today', label: `今日(${MD.liveDay})` },
     { id: 'full', label: '全年累计' },
     { id: 'ytd', label: '1–11月深剖' },
@@ -1932,12 +1936,12 @@ window.__HF_BOOT = function () {
     const est = rev / MD.decDays * 31;
     const hasOffTgt = offTgt > 0;
     return {
-      title: `12月累计业绩（${MD.decRange}）`, rev, prev, yoy: prev > 0 ? (rev - prev) / prev * 100 : null,
-      orders, ordLbl: '12月订单数', avg: orders ? rev / orders : 0, optTicket: optTkt, optOrders: optOrd,
+      title: `${MD.monthLabel}累计业绩（${MD.decRange}）`, rev, prev, yoy: prev > 0 ? (rev - prev) / prev * 100 : null,
+      orders, ordLbl: `${MD.monthLabel}订单数`, avg: orders ? rev / orders : 0, optTicket: optTkt, optOrders: optOrd,
       ringPct: hasOffTgt ? (rev / offTgt * 100) : (prevFull ? rev / prevFull * 100 : 0),
       pacePct: MD.timePct,
       ringLbl: hasOffTgt ? '官方目标达成' : '较去年全月',
-      ringS1: hasOffTgt ? '官方12月目标' : '按当前日均预估全月', ringV1: hasOffTgt ? fmtWan(offTgt, 1) : fmtWan(est, 1),
+      ringS1: hasOffTgt ? `官方${MD.monthLabel}目标` : '按当前日均预估全月', ringV1: hasOffTgt ? fmtWan(offTgt, 1) : fmtWan(est, 1),
       ringS2: '按日均预估全月', ringV2: fmtWan(est, 1),
       ringS3: '官方缺口/差额', ringV3: hasOffTgt ? (rev >= offTgt ? '+' + fmtWan(rev - offTgt, 1) : fmtWan(offTgt - rev, 1)) : fmtWan(D.kpi.dec_mtd.repay, 2),
     };
@@ -2090,7 +2094,7 @@ window.__HF_BOOT = function () {
         const mainItems = (ka.company_items || []).slice(0, 7);
         return `<section class="kpi-pulse-panel">
           <div class="kpi-pulse-head">
-            <h2><span class="dot" style="background:var(--teal)"></span>12月官方 KPI 绩效考核进度</h2>
+            <h2><span class="dot" style="background:var(--teal)"></span>${MD.monthLabel}官方 KPI 绩效考核进度</h2>
             <div class="kpi-pulse-meta">
               <span>全司目标达成 <b>${ka.target_ach_pct}%</b>（${fmtWan(ka.dec_yeji_total, 1)} / ${fmtWan(ka.official_target_total, 1)}）</span>
               <span>店均 ERP 得分 <b>${Number(ka.avg_erp_score).toFixed(1)}</b> / ${ka.base_weight}基础分</span>
@@ -2242,13 +2246,13 @@ window.__HF_BOOT = function () {
             <button class="chip ${state.kpiSort === 'target_pct' ? 'active' : ''}" data-ksort="target_pct">按业绩目标达成%</button>
             <button class="chip ${state.kpiSort === 'achieved' ? 'active' : ''}" data-ksort="achieved">按达标项数</button>
           </div>
-          <span class="muted" style="font-size:11.5px">满分90基础分（达标每项+5分，最高125分）· 角塑互带与营运检查待月终打分</span>
+          <span class="muted" style="font-size:11.5px">满分${ka.base_weight}基础分（达标每项+5分，最高${ka.max_with_bonus}分）· ${esc(ka.manual_short_note || '手工项待月终打分')}</span>
         </div>
         <div class="table-wrap"><table class="data-table">
           <thead><tr>
             <th style="width:44px">排名</th>
             <th>门店 / 店长 / 区域</th>
-            <th class="num">12月实收</th>
+            <th class="num">${MD.monthLabel}实收</th>
             <th class="num">官方目标</th>
             <th style="min-width:128px">目标达成%（时间进度${MD.timePct}%）</th>
             <th class="num">ERP KPI得分</th>
@@ -2336,7 +2340,7 @@ window.__HF_BOOT = function () {
         </div>
         <div class="seg">
           <button data-sview="table" class="${state.storeView === 'table' ? 'active' : ''}">业绩龙虎榜</button>
-          <button data-sview="kpi" class="${state.storeView === 'kpi' ? 'active' : ''}">12月KPI考核</button>
+          <button data-sview="kpi" class="${state.storeView === 'kpi' ? 'active' : ''}">${MD.monthLabel}KPI考核</button>
           <button data-sview="quad" class="${state.storeView === 'quad' ? 'active' : ''}">四象限作战图</button>
           <button data-sview="cards" class="${state.storeView === 'cards' ? 'active' : ''}">卡片矩阵</button>
         </div>
@@ -3137,8 +3141,8 @@ window.__HF_BOOT = function () {
       <div class="drawer-body">
         <div class="d-kpis">
           <div class="d-kpi"><span>今日(${esc(MD.liveDay)})</span><strong>${fmtMoney(s.day28_yeji)}</strong></div>
-          <div class="d-kpi"><span>12月累计(${esc(MD.decRange)})</span><strong>${fmtWan(s.dec_yeji, 2)}</strong></div>
-          <div class="d-kpi"><span>12月目标达成</span><strong class="${(s.dec_target_pct || 0) >= MD.timePct ? 'up' : 'down'}">${s.dec_target_pct != null ? s.dec_target_pct.toFixed(1) + '%' : '—'}</strong></div>
+          <div class="d-kpi"><span>${MD.monthLabel}累计(${esc(MD.decRange)})</span><strong>${fmtWan(s.dec_yeji, 2)}</strong></div>
+          <div class="d-kpi"><span>${MD.monthLabel}目标达成</span><strong class="${(s.dec_target_pct || 0) >= MD.timePct ? 'up' : 'down'}">${s.dec_target_pct != null ? s.dec_target_pct.toFixed(1) + '%' : '—'}</strong></div>
           <div class="d-kpi"><span>纯配镜均单</span><strong>${fmtMoney(s.dec_opt_ticket)} 元 (${s.dec_opt_orders}单)</strong></div>
           <div class="d-kpi"><span>视功能 / 功能片</span><strong>${Number(s.dec_vf_of_opt_pct || 0).toFixed(1)}% / ${Number(s.dec_func_lens_pct || 0).toFixed(1)}%</strong></div>
           <div class="d-kpi"><span>会员绑卡率</span><strong class="${s.member_bind_rate >= 50 ? 'up' : 'down'}">${s.member_bind_rate}% (${s.unique_members}人)</strong></div>
@@ -3146,7 +3150,7 @@ window.__HF_BOOT = function () {
           <div class="d-kpi"><span>欠款 / 取镜闭环</span><strong class="${s.debt_amt < 0 ? 'down' : ''}">${s.debt_amt < 0 ? fmtMoney(Math.abs(s.debt_amt)) + '元' : '无'} · ${s.pickup_closed_rate_pct}%</strong></div>
           <div class="d-kpi"><span>全单综合均单</span><strong>${fmtMoney(s.dec_avg_ticket)} 元</strong></div>
         </div>
-        ${renderKpiScorecardHtml(s, D.meta, { title: '12月官方店长 KPI 绩效打分卡' })}
+        ${renderKpiScorecardHtml(s, D.meta, { title: `${MD.monthLabel}官方店长 KPI 绩效打分卡` })}
         ${(s.staff_kpi && s.staff_kpi.length) ? `<button type="button" class="btn" id="drawerJumpStaff" style="width:100%;justify-content:space-between;border-color:var(--teal-line);background:var(--teal-soft);color:var(--teal);font-weight:750"><span>本店员工（${s.staff_kpi.length} 人）· 点击直看个人 7 项 KPI</span><span>↓</span></button>` : ''}
         ${s.mt_tier ? `<section class="mt-live-box">
           <h3><span>美团经营宝实况（11.28–12.27）</span><span class="tag ${s.mt_tier === '金牌' ? 'gold' : s.mt_tier === '暂无等级' ? 'green' : ''}">${esc(s.mt_tier)} · ${Number(s.poi_score).toFixed(0)}分</span></h3>

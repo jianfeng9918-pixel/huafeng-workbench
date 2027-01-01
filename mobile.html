@@ -1222,8 +1222,12 @@ window.__HF_BOOT = function () {
 
   function getMetaDates(meta) {
     const m = meta || {};
+    const ld = m.live_date || '2026-12-30';
+    const mo = Number(ld.slice(5, 7)) || 12;
     return {
-      liveDate: m.live_date || '2026-12-30',
+      liveDate: ld,
+      monthNum: mo,
+      monthLabel: `${mo}月`,
       liveDay: m.live_day_label || '12.30',
       decRange: m.dec_range_label || '1–30日',
       decDays: Number(m.dec_days_elapsed || 30),
@@ -1231,15 +1235,16 @@ window.__HF_BOOT = function () {
     };
   }
 
-  function renderMobileKpiCard(s, meta, title = '12月官方 KPI 打分卡') {
+  function renderMobileKpiCard(s, meta, title = '') {
     const ka = s && s.kpi_appraisal;
     if (!ka) return '';
     const md = getMetaDates(meta);
+    const cardTitle = title || `${md.monthLabel}官方 KPI 打分卡`;
     const tPct = ka.dec_target_pct != null ? Number(ka.dec_target_pct) : 0;
     const tCls = tPct >= md.timePct ? 'ok' : tPct < 80 ? 'warn' : '';
     const rows = (ka.items || []).map(it => {
       if (it.manual) {
-        return `<div class="mp-kpi-row is-manual"><span class="mk-name">${esc(it.name)}</span><span class="mp-badge-manual">待营运部月终打分</span><span class="mk-pts">${it.weight > 0 ? it.weight + '分' : '+5/例'}</span></div>`;
+        return `<div class="mp-kpi-row is-manual"><span class="mk-name">${esc(it.name)}</span><span class="mp-badge-manual">${esc(it.status_label || '待月终打分')}</span><span class="mk-pts">${it.weight > 0 ? it.weight + '分' : '+5/例'}</span></div>`;
       }
       const p = it.pct != null ? Number(it.pct) : 0;
       const cls = it.achieved ? 'ok' : p < 70 ? 'warn' : '';
@@ -1257,7 +1262,7 @@ window.__HF_BOOT = function () {
     }).join('');
     return `<div class="mp-kpi-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-        <b style="font-size:12.5px;color:var(--ink)">${esc(title)}${ka.is_combined ? ' <span class="micro-tag teal">合考</span>' : ''}</b>
+        <b style="font-size:12.5px;color:var(--ink)">${esc(cardTitle)}${ka.is_combined ? ' <span class="micro-tag teal">合考</span>' : ''}</b>
         <span style="font-size:12px;font-weight:800;font-variant-numeric:tabular-nums">${Number(ka.erp_score).toFixed(1)}<small style="font-size:10px;color:var(--muted)">/${ka.erp_base_weight}基础分</small></span>
       </div>
       <div style="font-size:11px;color:var(--ink-2);font-variant-numeric:tabular-nums">
@@ -1265,7 +1270,7 @@ window.__HF_BOOT = function () {
         <div class="mp-kpi-tgt-track"><i class="${tCls}" style="width:${Math.min(100, tPct)}%"></i><b style="left:${Math.min(100, md.timePct)}%"></b></div>
       </div>
       ${rows}
-      <div style="font-size:10px;color:var(--ink-2);opacity:0.84;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ka.manager ? '店长 ' + esc(ka.manager) + (ka.assistant ? '/' + esc(ka.assistant) : '') + ' · ' : ''}达标+5分；互带与营运检查待月终打分</div>
+      <div style="font-size:10px;color:var(--ink-2);opacity:0.84;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ka.manager ? '店长 ' + esc(ka.manager) + (ka.assistant ? '/' + esc(ka.assistant) : '') + ' · ' : ''}达标+5分；${esc(ka.ops_check_note || '手工项待月终打分')}</div>
     </div>`;
   }
 
@@ -1507,7 +1512,7 @@ window.__HF_BOOT = function () {
   ];
   const MD = getMetaDates(D.meta);
   const PERIODS = [
-    { id: 'dec', label: `12月(1-${MD.decDays})` },
+    { id: 'dec', label: `${MD.monthLabel}(1-${MD.decDays})` },
     { id: 'today', label: `今日${MD.liveDay}` },
     { id: 'full', label: '全年累计' },
     { id: 'ytd', label: '1-11月' },
@@ -1598,7 +1603,7 @@ window.__HF_BOOT = function () {
     const prev = list.reduce((a, s) => a + smOf(s).prev, 0);
     const orders = list.reduce((a, s) => a + smOf(s).orders, 0);
     const yoy = prev > 0 ? (rev - prev) / prev * 100 : null;
-    const lbl = { dec: `12月累计业绩（${MD.decRange}）`, today: `今日实收（${MD.liveDay}）`, full: '2026 全年累计', ytd: '1–11月系统实收' }[state.period];
+    const lbl = { dec: `${MD.monthLabel}累计业绩（${MD.decRange}）`, today: `今日实收（${MD.liveDay}）`, full: '2026 全年累计', ytd: '1–11月系统实收' }[state.period];
     const warn = [...list].filter(s => !s.is_new_or_relocated).sort((a, b) => (smOf(a).yoy ?? 999) - (smOf(b).yoy ?? 999)).slice(0, 3);
     const regMax = Math.max(1, ...D.regions.map(r => state.period === 'today' ? r.day28_yeji : state.period === 'full' ? r.full_26 : state.period === 'ytd' ? r.ytd_26 : r.dec_yeji));
     const ops = D.boss_ops, tg = D.task_governance, ml = D.meituan_live.summary;
@@ -1658,7 +1663,7 @@ window.__HF_BOOT = function () {
       </button>
 
       ${D.kpi_appraisal_dec ? `<button class="card soft-mt tap" data-t="rank" data-view-kpi="1" style="width:100%;text-align:left">
-        <div class="card-title" style="margin-bottom:7px"><h2 class="teal-bar">12月官方 KPI 考核进度</h2><small style="color:var(--teal);font-weight:700">看30店 →</small></div>
+        <div class="card-title" style="margin-bottom:7px"><h2 class="teal-bar">${MD.monthLabel}官方 KPI 考核进度</h2><small style="color:var(--teal);font-weight:700">看30店 →</small></div>
         <div class="mp-kpi-strip">
           <div class="mp-kpi-pill"><b class="${D.kpi_appraisal_dec.target_ach_pct >= MD.timePct ? 'ok' : 'warn'}">${D.kpi_appraisal_dec.target_ach_pct}%</b><span>目标达成</span></div>
           <div class="mp-kpi-pill"><b>${Number(D.kpi_appraisal_dec.avg_erp_score).toFixed(1)}</b><span>店均/${D.kpi_appraisal_dec.base_weight}分</span></div>
@@ -1738,7 +1743,7 @@ window.__HF_BOOT = function () {
     const mode = state.rankMode || 'perf';
     const toggleHtml = `<div class="mp-seg" style="margin-bottom:10px">
       <button class="tap ${mode === 'perf' ? 'active' : ''}" data-rmode="perf">业绩龙虎榜</button>
-      <button class="tap ${mode === 'kpi' ? 'active' : ''}" data-rmode="kpi">12月KPI考核</button>
+      <button class="tap ${mode === 'kpi' ? 'active' : ''}" data-rmode="kpi">${MD.monthLabel}KPI考核</button>
     </div>`;
     if (mode === 'kpi' && D.kpi_appraisal_dec) {
       const ka = D.kpi_appraisal_dec;
@@ -2182,7 +2187,7 @@ window.__HF_BOOT = function () {
           <div class="s-kpi"><span>综合折让率</span><strong>${Number(s.discount_rate_pct).toFixed(1)}%</strong></div>
           <div class="s-kpi"><span>挂账欠款</span><strong class="${s.debt_amt < 0 ? 'down' : ''}">${s.debt_amt < 0 ? fmtMoney(Math.abs(s.debt_amt)) + '元' : '无'}</strong></div>
         </div>
-        ${renderMobileKpiCard(s, D.meta, '12月官方店长 KPI 打分卡')}
+        ${renderMobileKpiCard(s, D.meta, `${MD.monthLabel}官方店长 KPI 打分卡`)}
         ${(s.staff_kpi && s.staff_kpi.length) ? `<button type="button" class="tap" id="mpJumpStaff" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--teal-line);background:var(--teal-soft);color:var(--teal);font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;align-items:center"><span>本店员工（${s.staff_kpi.length} 人）· 点开看个人 7 项 KPI</span><span>›</span></button>` : ''}
         ${s.mt_tier ? `<div style="background:var(--card-soft);border:1px solid var(--line-2);border-left:3.5px solid var(--teal);border-radius:12px;padding:10px 11px">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px"><b style="font-size:12px;color:var(--ink)">美团经营宝实况</b><span class="micro-tag ${s.mt_tier === '金牌' ? 'gold-tier' : s.mt_tier === '暂无等级' ? 'green' : 'bronze-tier'}">${esc(s.mt_tier)} · ${Math.round(s.poi_score)}分</span></div>
