@@ -1037,7 +1037,9 @@ window.__HF_BOOT = function () {
   function renderCalendarHeatmap(el, dailyDec) {
     if (!el || !dailyDec || !dailyDec.length) return;
     const p = pal();
-    const firstDow = (new Date('2026-12-01T00:00:00').getDay() + 6) % 7;
+    const ymStr = String(dailyDec[0].date || '2026-12-01').slice(0, 7);
+    const curYr = Number(ymStr.slice(0, 4)) || 2026;
+    const firstDow = (new Date(ymStr + '-01T00:00:00').getDay() + 6) % 7;
     const vals = dailyDec.map(d => d.yeji_26 || 0);
     const maxV = Math.max(1, ...vals), minV = Math.min(...vals);
     const span = Math.max(1, maxV - minV);
@@ -1054,10 +1056,10 @@ window.__HF_BOOT = function () {
       else if (ratio >= 0.56) { bg = hs[3]; fg = '#FFFFFF'; sub = 'rgba(255,255,255,0.82)'; }
       else if (ratio >= 0.36) { bg = hs[2]; fg = p.dark ? '#E0F2FE' : '#0C4A6E'; sub = p.dark ? '#BAE6FD' : '#0369A1'; }
       else if (ratio >= 0.18) { bg = hs[1]; fg = p.dark ? '#BAE6FD' : '#1E3A8A'; sub = p.dark ? '#93C5FD' : '#1D4ED8'; }
-      const isToday = d.date === '2026-12-28';
+      const isToday = i === dailyDec.length - 1;
       const dotColor = d.yoy == null ? '#94A3B8' : d.yoy >= 0 ? p.up : p.down;
       const yoyTxt = d.yoy == null ? '—' : `${d.yoy > 0 ? '+' : ''}${d.yoy}%`;
-      const tip = `<b>${d.date}（周${wkHeaders[(firstDow + i) % 7]}）</b><br/>2026 业绩：<b>${fmtMoney(d.yeji_26)} 元</b>（${d.orders_26} 单）<br/>2025 同日：${fmtMoney(d.rev_25)} 元<br/>同日同比：<b>${yoyTxt}</b>`;
+      const tip = `<b>${d.date}（周${wkHeaders[(firstDow + i) % 7]}）</b><br/>${curYr} 业绩：<b>${fmtMoney(d.yeji_26)} 元</b>（${d.orders_26} 单）<br/>${curYr - 1} 同日：${fmtMoney(d.rev_25)} 元<br/>同日同比：<b>${yoyTxt}</b>`;
       cells += `<div class="cal-cell${isToday ? ' is-today' : ''}" style="background:${bg};color:${fg}" data-tip="${esc(tip)}">
         <div class="cal-top"><span>${d.day.slice(3)}</span><i style="background:${isToday ? '#FBBF24' : dotColor}" title="同比 ${yoyTxt}"></i></div>
         <div class="cal-val" style="color:${fg}">${(d.yeji_26 / 10000).toFixed(1)}<small style="color:${sub}">万</small></div>
@@ -1232,6 +1234,8 @@ window.__HF_BOOT = function () {
     }
 
     let bars = '', dots = '', linePts = [], labels = '';
+    const curLbl = opts.curLabel || '2026';
+    const prevLbl = opts.prevLabel || '2025';
     const labelEvery = items.length > 16 ? 3 : 1;
     items.forEach((d, i) => {
       const cx = P.l + step * i + step / 2;
@@ -1241,7 +1245,7 @@ window.__HF_BOOT = function () {
       const isLast = i === items.length - 1;
       const yoyTxt = d.yoy == null ? '—' : `${d.yoy > 0 ? '+' : ''}${d.yoy}%`;
       const yoyCls = d.yoy == null ? '#cbd5e1' : d.yoy > 0 ? '#ff9e9e' : '#6ee7b7';
-      const tip = `<b>${esc(d.label)}</b>${d.note ? ` (${esc(d.note)})` : ''}<br/>2026：<b>${fmtMoney(d.v26)}</b> ${esc(opts.unit !== undefined ? opts.unit : '元')}<br/>2025：${fmtMoney(d.v25)} ${esc(opts.unit !== undefined ? opts.unit : '元')}<br/>同比：<span style="color:${yoyCls};font-weight:700">${yoyTxt}</span>`;
+      const tip = `<b>${esc(d.label)}</b>${d.note ? ` (${esc(d.note)})` : ''}<br/>${esc(curLbl)}：<b>${fmtMoney(d.v26)}</b> ${esc(opts.unit !== undefined ? opts.unit : '元')}<br/>${esc(prevLbl)}：${fmtMoney(d.v25)} ${esc(opts.unit !== undefined ? opts.unit : '元')}<br/>同比：<span style="color:${yoyCls};font-weight:700">${yoyTxt}</span>`;
 
       bars += `<rect class="hf-bar-anim" style="animation-delay:${(Math.min(i, 20) * 0.016).toFixed(3)}s;transform-origin:${cx.toFixed(1)}px ${(P.t + ch).toFixed(1)}px" x="${cx - barW / 2}" y="${y26}" width="${barW}" height="${h26}" rx="3" fill="${isLast && opts.highlightLast ? p.up : p.teal}" opacity="${d.note === '截至12.28' ? 0.78 : 0.92}"/>`;
       bars += `<rect x="${P.l + step * i}" y="${P.t}" width="${step}" height="${ch}" fill="transparent" data-tip="${esc(tip)}" style="cursor:pointer"/>`;
@@ -1489,11 +1493,17 @@ window.__HF_BOOT = function () {
   function getMetaDates(meta) {
     const m = meta || {};
     const ld = m.live_date || '2026-12-30';
+    const yr = Number(ld.slice(0, 4)) || 2026;
     const mo = Number(ld.slice(5, 7)) || 12;
     return {
       liveDate: ld,
+      yearNum: yr,
+      prevYearShort: String(yr - 1).slice(2),
+      ymLabel: ld.slice(0, 7),
       monthNum: mo,
       monthLabel: `${mo}月`,
+      isJanNewYear: yr >= 2027 && mo === 1,
+      isMultiMonthNewYear: yr >= 2027 && mo >= 2,
       liveDay: m.live_day_label || '12.30',
       decRange: m.dec_range_label || '1–30日',
       decDays: Number(m.dec_days_elapsed || 30),
@@ -1601,7 +1611,7 @@ window.__HF_BOOT = function () {
         <div style="min-width:0">
           <span class="kicker">${esc(e.role || (opts.src === 'optom' ? '验光师' : '销售/顾问'))} · ${esc(e.store_short || e.store || '')}${e.region ? ' · ' + esc(e.region) + '区' : ''}</span>
           <h2>${esc(e.name)} · 个人 KPI 诊断</h2>
-          <p class="muted" style="font-size:12px;margin-top:3px">12月个人业绩与 7 项重点指标（截至 ${esc(md.liveDay)} · 均摊参考线）</p>
+          <p class="muted" style="font-size:12px;margin-top:3px">${md.monthLabel}个人业绩与 7 项重点指标（截至 ${esc(md.liveDay)} · 均摊参考线）</p>
         </div>
         <div class="drawer-nav">
           ${opts.fromStore ? `<button class="drawer-nav-btn" data-back-store="${esc(opts.fromStore)}">‹ 返回门店</button>` : ''}
@@ -1611,7 +1621,7 @@ window.__HF_BOOT = function () {
       </div>
       <div class="drawer-body">
         <div class="d-kpis">
-          <div class="d-kpi"><span>12月业绩</span><strong>${fmtWan(perf, 2)}</strong><small class="muted" style="font-size:10.5px">${fmtMoney(ordCnt)}单 · 综均${fmtMoney(e.avg_ticket || (ordCnt ? perf / ordCnt : 0))}元</small></div>
+          <div class="d-kpi"><span>${md.monthLabel}业绩</span><strong>${fmtWan(perf, 2)}</strong><small class="muted" style="font-size:10.5px">${fmtMoney(ordCnt)}单 · 综均${fmtMoney(e.avg_ticket || (ordCnt ? perf / ordCnt : 0))}元</small></div>
           <div class="d-kpi"><span>纯配镜均单</span><strong>${e.opt_ticket > 0 ? fmtMoney(e.opt_ticket) + ' 元' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.opt_ticket, bm.opt_ticket, '元') : '<small class="muted" style="font-size:10.5px">0配镜单</small>'}</div>
           <div class="d-kpi"><span>视功能占配镜比</span><strong>${e.opt_orders > 0 ? Number(e.vf_of_opt_pct || 0).toFixed(1) + '%' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.vf_of_opt_pct, bm.vf_of_opt_pct, '%') : `<small class="muted" style="font-size:10.5px">视功能 ${e.vf_exams || 0} 单</small>`}</div>
           <div class="d-kpi"><span>功能镜片占比</span><strong>${e.opt_orders > 0 ? Number(e.func_lens_pct || 0).toFixed(1) + '%' : '—'}</strong>${e.opt_orders > 0 ? cmp(e.func_lens_pct, bm.func_lens_pct, '%') : ''}</div>
@@ -1630,10 +1640,10 @@ window.__HF_BOOT = function () {
           <p class="muted" style="font-size:12px;margin-top:8px">视功能构成：成人E动力 <b>${vfD.adult_e || 0}</b> 单 · E动力Pro <b>${vfD.pro_e || 0}</b> 单 · 青少年E动力 <b>${vfD.youth_e || 0}</b> 单 · 基础视功能 <b>${vfD.basic_vf || 0}</b> 单。</p>
         </section>
         <section>
-          <div class="panel-head" style="margin-bottom:6px"><h2 class="teal-bar" style="font-size:14.5px">12月个人逐日走势（${daily.length || md.decDays}天）</h2></div>
+          <div class="panel-head" style="margin-bottom:6px"><h2 class="teal-bar" style="font-size:14.5px">${md.monthLabel}个人逐日走势（${daily.length || md.decDays}天）</h2></div>
           <div id="drawerStaffChart"></div>
         </section>
-        <p class="muted" style="font-size:11.5px">说明：个人业绩金额取官方业绩表；品类单均、视功能与 7 项 KPI 完成情况按 12 月 ERP 零售明细（跟踪员工优先，空缺回退收款人）汇总。</p>
+        <p class="muted" style="font-size:11.5px">说明：个人业绩金额取官方业绩表；品类单均、视功能与 7 项 KPI 完成情况按当月 ERP 零售明细（跟踪员工优先，空缺回退收款人）汇总。</p>
       </div>`;
     document.body.classList.add('drawer-open');
     document.getElementById('veil').classList.add('show');
@@ -1642,7 +1652,7 @@ window.__HF_BOOT = function () {
     if (daily.length) {
       const lastIdx = daily.length - 1;
       C.renderSimpleBars(document.getElementById('drawerStaffChart'),
-        daily.map((v, i) => ({ label: (i % 6 === 0 || i === lastIdx) ? String(i + 1).padStart(2, '0') : '', val: v, text: '', color: i === lastIdx ? '#D12028' : '#0284C7', tip: `12月${i + 1}日<br/>业绩：<b>${fmtMoney(v)} 元</b>` })),
+        daily.map((v, i) => ({ label: (i % 6 === 0 || i === lastIdx) ? String(i + 1).padStart(2, '0') : '', val: v, text: '', color: i === lastIdx ? '#D12028' : '#0284C7', tip: `${md.monthLabel}${i + 1}日<br/>业绩：<b>${fmtMoney(v)} 元</b>` })),
         { width: 490, height: 145 }
       );
     }
@@ -1668,7 +1678,7 @@ window.__HF_BOOT = function () {
       near.slice(0, 2).forEach(it => {
         tips.push({ bonus: true, title: `冲刺达标拿 +5 分 · ${it.name}`, text: `当前 ${it.actual}/${it.target}${it.unit}（${it.pct}%），再差 ${it.gap}${it.unit} 即可触发达成奖励，预计净增 +${it.gain_score} 分。` });
       });
-      if (s.dec_opt_ticket < (bm.opt_ticket || 0)) tips.push({ title: '提升纯配镜均单', text: `本店 12 月配镜均单 ${fmtMoney(s.dec_opt_ticket)} 元，低于全司均值 ${fmtMoney(bm.opt_ticket)} 元；建议在接待环节强化功能镜片与套镜需求挖掘。` });
+      if (s.dec_opt_ticket < (bm.opt_ticket || 0)) tips.push({ title: '提升纯配镜均单', text: `本店当月配镜均单 ${fmtMoney(s.dec_opt_ticket)} 元，低于全司均值 ${fmtMoney(bm.opt_ticket)} 元；建议在接待环节强化功能镜片与套镜需求挖掘。` });
       if (s.dec_vf_of_opt_pct < (bm.vf_of_opt_pct || 0)) tips.push({ title: '提高视功能检查比例', text: `本店视功能占配镜比 ${Number(s.dec_vf_of_opt_pct).toFixed(1)}%（全司均值 ${bm.vf_of_opt_pct}%），可在青少年与视疲劳客群中常态化推荐视觉E动力评估。` });
       if (s.member_bind_rate < 45) tips.push({ title: '补齐会员绑卡率', text: `当前绑卡率 ${Number(s.member_bind_rate).toFixed(1)}%（全司均值 ${bm.bind_rate_pct}%），建议收银结账环节逐单引导会员录入与企微承接。` });
       if (s.mt_tier && s.mt_tier !== '金牌') tips.push({ title: '冲刺美团金牌等级', text: `当前美团牌级「${s.mt_tier}」（${Math.round(s.poi_score || 0)}分），重点关注评价回复率、团单上新与到店核销体验。` });
@@ -1704,12 +1714,12 @@ window.__HF_BOOT = function () {
         <section class="hero-stage">
           <div class="hero-left">
             <div>
-              <div class="hero-eyebrow"><span>12月累计业绩（${esc(md.decRange)}）</span><span class="tag teal">${ka && ka.is_combined ? '西站2店合并考核' : '本店实账'}</span></div>
+              <div class="hero-eyebrow"><span>${md.monthLabel}累计业绩（${esc(md.decRange)}）</span><span class="tag teal">${ka && ka.is_combined ? '西站2店合并考核' : '本店实账'}</span></div>
               <div class="hero-num-row">
                 <div class="hero-num">${fmtWanNum(s.dec_yeji, 2)}<small>万</small></div>
                 ${deltaTag(s.dec_yoy, '%', '同比 ')}
               </div>
-              <p class="hero-cmp">官方12月目标 <b>${s.dec_target ? fmtWan(s.dec_target, 1) : '—'}</b> · 去年同期 <b>${fmtWan(s.dec_25_mtd, 2)}</b> · 今日(${esc(md.liveDay)}) <b>${fmtMoney(s.day28_yeji)} 元</b>（${s.day28_orders}单）</p>
+              <p class="hero-cmp">官方${md.monthLabel}目标 <b>${s.dec_target ? fmtWan(s.dec_target, 1) : '—'}</b> · 去年同期 <b>${fmtWan(s.dec_25_mtd, 2)}</b> · 今日(${esc(md.liveDay)}) <b>${fmtMoney(s.day28_yeji)} 元</b>（${s.day28_orders}单）</p>
             </div>
             <div class="formula-strip">
               <div class="f-box"><span>总单量</span><strong>${fmtMoney(s.dec_orders)} 单</strong></div>
@@ -1720,14 +1730,14 @@ window.__HF_BOOT = function () {
           <div class="hero-right">
             <div id="smHeroRings"></div>
             <div class="hero-ring-meta">
-              <div class="ring-stat"><span><i style="background:#0284C7"></i>官方12月目标</span><strong>${s.dec_target ? fmtWan(s.dec_target, 1) : '—'}</strong></div>
+              <div class="ring-stat"><span><i style="background:#0284C7"></i>官方${md.monthLabel}目标</span><strong>${s.dec_target ? fmtWan(s.dec_target, 1) : '—'}</strong></div>
               <div class="ring-stat"><span><i style="background:#D97706"></i>当前时间进度</span><strong>${md.timePct.toFixed(1)}%</strong></div>
               <div class="ring-stat"><span><i style="background:#0F8A5F"></i>ERP KPI 得分</span><strong>${ka ? Number(ka.erp_score).toFixed(1) + '/' + ka.erp_base_weight : '—'}</strong></div>
             </div>
           </div>
         </section>
 
-        ${renderKpiScorecardHtml(s, SD.meta, { title: '本店 12 月店长 KPI 考核打分卡' })}
+        ${renderKpiScorecardHtml(s, SD.meta, { title: `本店 ${md.monthLabel}店长 KPI 考核打分卡` })}
 
         <section class="sm-kpi-grid">
           <div class="sm-kpi"><span>纯光学配镜均单</span><strong>${fmtMoney(s.dec_opt_ticket)} 元</strong>${cmpTag(s.dec_opt_ticket, bm.opt_ticket, '元')} <small>全司均值 ${fmtMoney(bm.opt_ticket)} 元</small></div>
@@ -1749,7 +1759,7 @@ window.__HF_BOOT = function () {
 
         <div class="grid-2">
           <section class="panel">
-            <div class="panel-head"><h2 class="teal-bar">12月 ${md.decDays}天逐日走势</h2><span class="meta">红柱 = ${esc(md.liveDay)} 当日</span></div>
+            <div class="panel-head"><h2 class="teal-bar">${md.monthLabel} ${md.decDays}天逐日走势</h2><span class="meta">红柱 = ${esc(md.liveDay)} 当日</span></div>
             <div class="chart-box" id="smDailyChart"></div>
           </section>
           <section class="panel">
@@ -1844,8 +1854,8 @@ window.__HF_BOOT = function () {
   const PERIODS = [
     { id: 'dec', label: `${MD.monthLabel}(${MD.decRange})` },
     { id: 'today', label: `今日(${MD.liveDay})` },
-    { id: 'full', label: '全年累计' },
-    { id: 'ytd', label: '1–11月深剖' },
+    { id: 'full', label: MD.isMultiMonthNewYear ? `${MD.yearNum}累计(1–${MD.monthNum}月)` : (MD.isJanNewYear ? '2026全年' : '全年累计') },
+    { id: 'ytd', label: MD.isMultiMonthNewYear ? '2026全年' : (MD.isJanNewYear ? '26年12月收官' : '1–11月深剖') },
   ];
 
   const state = {
@@ -1884,10 +1894,29 @@ window.__HF_BOOT = function () {
   }
 
   function getMetric(s, p = state.period) {
-    if (p === 'today') return { rev: s.day28_yeji, prev: s.day28_25_rev, yoy: s.day28_yoy, orders: s.day28_orders, avg: s.day28_orders ? s.day28_yeji / s.day28_orders : 0, prog: null, pace: null };
-    if (p === 'full') return { rev: s.full_26, prev: s.full_25_same, yoy: s.full_yoy, orders: s.opt_26, avg: s.opt_ticket_26, prog: s.ytd_ach_pct, pace: 100 };
-    if (p === 'ytd') return { rev: s.ytd_26_pos, prev: s.ytd_25_pos, yoy: s.ytd_yoy, orders: s.opt_26, avg: s.opt_ticket_26, prog: s.ytd_ach_pct, pace: 100 };
-    return { rev: s.dec_yeji, prev: s.dec_25_mtd, yoy: s.dec_yoy, orders: s.dec_orders, avg: s.dec_avg_ticket, prog: s.dec_vs_25full_pct, pace: D.meta.dec_time_pct };
+    if (p === 'today') return { rev: s.day28_yeji, prev: s.day28_25_rev, yoy: s.day28_yoy, orders: s.day28_orders, avg: s.day28_orders ? s.day28_yeji / s.day28_orders : 0, optTicket: s.dec_opt_ticket || 0, prog: null, pace: null };
+    if (p === 'full') {
+      if (MD.isMultiMonthNewYear) {
+        const yPct = s.full_26 > 0 ? (s.ytd_cur_yeji / (s.full_26 * 5600 / 5276) * 100) : null;
+        return { rev: s.ytd_cur_yeji, prev: s.ytd_prev_same, yoy: s.ytd_cur_yoy, orders: s.ytd_cur_orders, avg: s.ytd_cur_orders ? s.ytd_cur_yeji / s.ytd_cur_orders : 0, optTicket: s.ytd_cur_opt_ticket || 0, prog: yPct, pace: D.kpi.ytd_cur ? D.kpi.ytd_cur.year_time_pct : 100 };
+      }
+      const fyOpt = s.full_26_opt || s.opt_26;
+      const fyTkt = s.full_26_opt_ticket || s.opt_ticket_26;
+      return { rev: s.full_26, prev: s.full_25_same, yoy: s.full_yoy, orders: fyOpt, avg: fyTkt, optTicket: fyTkt, prog: s.full_25_same > 0 ? (s.full_26 / s.full_25_same * 100) : s.ytd_ach_pct, pace: 100 };
+    }
+    if (p === 'ytd') {
+      if (MD.isMultiMonthNewYear) {
+        const fyOpt = s.full_26_opt || s.opt_26;
+        const fyTkt = s.full_26_opt_ticket || s.opt_ticket_26;
+        return { rev: s.full_26, prev: s.full_25_same, yoy: s.full_yoy, orders: fyOpt, avg: fyTkt, optTicket: fyTkt, prog: s.full_25_same > 0 ? (s.full_26 / s.full_25_same * 100) : s.ytd_ach_pct, pace: 100 };
+      }
+      if (MD.isJanNewYear) {
+        return { rev: s.dec26_yeji, prev: s.dec26_25_full, yoy: s.dec26_yoy, orders: s.dec26_orders, avg: s.dec26_orders ? s.dec26_yeji / s.dec26_orders : 0, optTicket: s.dec26_opt_ticket || 0, prog: s.dec26_ach_pct, pace: 100 };
+      }
+      return { rev: s.ytd_26_pos, prev: s.ytd_25_pos, yoy: s.ytd_yoy, orders: s.opt_26, avg: s.opt_ticket_26, optTicket: s.opt_ticket_26, prog: s.ytd_ach_pct, pace: 100 };
+    }
+    const offPct = s.dec_target > 0 ? (s.dec_yeji / s.dec_target * 100) : s.dec_vs_25full_pct;
+    return { rev: s.dec_yeji, prev: s.dec_25_mtd, yoy: s.dec_yoy, orders: s.dec_orders, avg: s.dec_avg_ticket, optTicket: s.dec_opt_ticket || 0, prog: offPct, pace: D.meta.dec_time_pct };
   }
 
   function filteredStores() {
@@ -1913,16 +1942,33 @@ window.__HF_BOOT = function () {
       const rev = sum(s => s.day28_yeji), prev = sum(s => s.day28_25_rev), orders = sum(s => s.day28_orders);
       const repay = isAll ? D.kpi.day28.repay : 0;
       const optTkt = isAll && D.kpi.day28.opt_ticket ? D.kpi.day28.opt_ticket : (orders ? rev / orders : 0);
-      return { title: `今日业绩实收（${MD.liveDay}）`, rev, prev, yoy: prev > 0 ? (rev - prev) / prev * 100 : null, orders, ordLbl: '今日成交单', avg: orders ? rev / orders : 0, optTicket: optTkt, optOrders: isAll ? D.kpi.day28.opt_orders : orders, ringPct: 100, pacePct: 100, ringLbl: '当日实时', ringS1: '含跨期还款实收', ringV1: fmtWan(rev + repay, 2), ringS2: `去年同日 25.${MD.liveDay}`, ringV2: fmtWan(prev, 2), ringS3: '今日均店产出', ringV3: fmtMoney(rev / Math.max(1, list.length)) + ' 元' };
+      return { title: `今日业绩实收（${MD.liveDay}）`, rev, prev, yoy: prev > 0 ? (rev - prev) / prev * 100 : null, orders, ordLbl: '今日成交单', avg: orders ? rev / orders : 0, optTicket: optTkt, optOrders: isAll ? D.kpi.day28.opt_orders : orders, ringPct: 100, pacePct: 100, ringLbl: '当日实时', ringS1: '含跨期还款实收', ringV1: fmtWan(rev + repay, 2), ringS2: `去年同日 ${MD.prevYearShort}.${MD.liveDay}`, ringV2: fmtWan(prev, 2), ringS3: '今日均店产出', ringV3: fmtMoney(rev / Math.max(1, list.length)) + ' 元' };
     }
-    if (state.period === 'full') {
-      const rev = sum(s => s.full_26), prev = sum(s => s.full_25_same), opt = sum(s => s.opt_26);
-      const est = isAll ? D.kpi.full_2026.est_full_26 : rev + (sum(s => s.dec_yeji) / MD.decDays * Math.max(0, 31 - MD.decDays));
-      const pct = est / 53000000 * 100;
-      const optTkt = opt ? sum(s => s.opt_ticket_26 * s.opt_26) / opt : 0;
-      return { title: `全年累计业绩（1.1–${MD.liveDay}）`, rev, prev, yoy: prev > 0 ? (rev - prev) / prev * 100 : null, orders: opt, ordLbl: '1–11月配镜单', avg: optTkt, optTicket: optTkt, optOrders: opt, ringPct: isAll ? pct : Math.min(100, sum(s => s.ytd_ach_pct || 0) / Math.max(1, list.length)), pacePct: 99.7, ringLbl: '全年基线进度', ringS1: '预计全年收官', ringV1: fmtWan(est, 1), ringS2: '2025全年基线', ringV2: '5,263.3 万', ringS3: '2027稳健/冲刺', ringV3: '5,600 / 6,000 万' };
+    if (state.period === 'full' && MD.isMultiMonthNewYear) {
+      const rev = sum(s => s.ytd_cur_yeji), prev = sum(s => s.ytd_prev_same), orders = sum(s => s.ytd_cur_orders);
+      const optOrd = sum(s => s.ytd_cur_opt_orders || 0);
+      const optTkt = optOrd ? sum(s => (s.ytd_cur_opt_ticket || 0) * (s.ytd_cur_opt_orders || 0)) / optOrd : 0;
+      const yc = D.kpi.ytd_cur || {};
+      const steadyTgt = isAll ? 56000000 : sum(s => s.full_26) * (5600 / 5276);
+      const pct = steadyTgt > 0 ? rev / steadyTgt * 100 : 0;
+      return { title: `${MD.yearNum}年累计业绩（1.01–${MD.liveDay}）`, rev, prev, yoy: prev > 0 ? (rev - prev) / prev * 100 : null, orders, ordLbl: `1–${MD.monthNum}月总单量`, avg: orders ? rev / orders : 0, optTicket: optTkt, optOrders: optOrd, ringPct: pct, pacePct: yc.year_time_pct || 10, ringLbl: '稳健目标进度', ringS1: `${MD.yearNum}稳健目标`, ringV1: fmtWan(steadyTgt, 0), ringS2: '2026同期实收', ringV2: fmtWan(prev, 1), ringS3: '2026全年实收', ringV3: fmtWan(sum(s => s.full_26), 1) };
+    }
+    if (state.period === 'full' || (state.period === 'ytd' && MD.isMultiMonthNewYear)) {
+      const rev = sum(s => s.full_26), prev = sum(s => s.full_25_same), opt = sum(s => s.full_26_opt || s.opt_26);
+      const fyClosed = D.kpi.full_2026 && D.kpi.full_2026.is_closed;
+      const est = fyClosed ? rev : (isAll ? D.kpi.full_2026.est_full_26 : rev);
+      const pct = prev > 0 ? (rev / prev * 100) : (est / 53000000 * 100);
+      const optTkt = opt ? sum(s => (s.full_26_opt_ticket || s.opt_ticket_26) * (s.full_26_opt || s.opt_26)) / opt : 0;
+      return { title: fyClosed ? '2026 全年最终实收（1–12月收官）' : `2026 全年累计业绩`, rev, prev, yoy: prev > 0 ? (rev - prev) / prev * 100 : null, orders: opt, ordLbl: '2026全年配镜单', avg: optTkt, optTicket: optTkt, optOrders: opt, ringPct: pct, pacePct: 100, ringLbl: '较2025全年', ringS1: '2025全年实收', ringV1: fmtWan(prev, 1), ringS2: '2026年12月收官', ringV2: fmtWan(sum(s => s.dec26_yeji || 0), 1), ringS3: '2027稳健/冲刺', ringV3: '5,600 / 6,000 万' };
     }
     if (state.period === 'ytd') {
+      if (MD.isJanNewYear) {
+        const rev = sum(s => s.dec26_yeji || 0), prev = sum(s => s.dec26_25_full || 0), tgt = sum(s => s.dec26_target || 0), orders = sum(s => s.dec26_orders || 0);
+        const opt = sum(s => s.dec26_opt_orders || 0);
+        const optTkt = opt ? sum(s => (s.dec26_opt_ticket || 0) * (s.dec26_opt_orders || 0)) / opt : 0;
+        const pct = tgt > 0 ? (rev / tgt * 100) : (prev > 0 ? rev / prev * 100 : 0);
+        return { title: '2026年12月全月收官（12.01–12.31）', rev, prev, yoy: prev > 0 ? (rev - prev) / prev * 100 : null, orders, ordLbl: '12月收官总单数', avg: orders ? rev / orders : 0, optTicket: optTkt, optOrders: opt, ringPct: pct, pacePct: 100, ringLbl: '12月目标达成', ringS1: '12月官方目标', ringV1: fmtWan(tgt, 1), ringS2: '2025年12月实收', ringV2: fmtWan(prev, 1), ringS3: '2026全年收官', ringV3: fmtWan(sum(s => s.full_26), 1) };
+      }
       const rev = sum(s => s.ytd_26_pos), prev = sum(s => s.ytd_25_pos), tgt = sum(s => s.ytd_target), rep = sum(s => s.ytd_26_report), opt = sum(s => s.opt_26);
       const pct = tgt ? rep / tgt * 100 : 0;
       const optTkt = opt ? sum(s => s.opt_ticket_26 * s.opt_26) / opt : 0;
@@ -2084,7 +2130,7 @@ window.__HF_BOOT = function () {
         <button data-period="today"><span>今日实收 (${esc(MD.liveDay)})</span><strong class="hot-txt">${fmtWan(D.kpi.day28.received, 2)}</strong><small>含还款 ${fmtMoney(D.kpi.day28.repay)} 元</small></button>
         <button data-go="diagnosis" data-focus="mtLiveSection"><span>美团30天核销 / 牌级</span><strong class="hot-txt">${fmtWan(D.meituan_live.summary.d30_verify_amt, 2)}</strong><small>金${D.meituan_live.summary.tier_counts['金牌']} 银${D.meituan_live.summary.tier_counts['银牌']} 铜${D.meituan_live.summary.tier_counts['铜牌']} 无${D.meituan_live.summary.tier_counts['暂无等级']}</small></button>
         ${D.douyin_live ? `<button data-go="diagnosis" data-focus="dyLiveSection"><span>抖音来客30天核销 / 播放</span><strong class="hot-txt">${fmtWan(D.douyin_live.summary.d30_verify_amt, 2)}</strong><small>播放${(D.douyin_live.summary.d30_video_views / 10000).toFixed(1)}万 · 退${D.douyin_live.summary.d30_refund_rate_pct}%</small></button>` : ''}
-        <button data-go="staff" data-staff-go="approver"><span>12月折扣签批单</span><strong>${fmtMoney(D.boss_ops.discount.approved_orders)} 单</strong><small>全司折让率 ${D.boss_ops.discount.overall_discount_rate_pct}%</small></button>
+        <button data-go="staff" data-staff-go="approver"><span>${MD.monthLabel}折扣签批单</span><strong>${fmtMoney(D.boss_ops.discount.approved_orders)} 单</strong><small>全司折让率 ${D.boss_ops.discount.overall_discount_rate_pct}%</small></button>
         <button data-go="stores"><span>在制超期 / 未结欠款</span><strong class="warn-txt">${D.boss_ops.fulfillment.pickup_overdue} 单</strong><small>欠款 ${D.boss_ops.fulfillment.debt_orders} 笔 / ${fmtWan(Math.abs(D.boss_ops.fulfillment.debt_amt), 2)}</small></button>
         <button data-go="tasks"><span>效率组验收 (${esc(D.task_governance.date.slice(5))})</span><strong class="hot-txt">${D.task_governance.cumulative_done} 项已完成</strong><small>今日+${D.task_governance.today_done_total} · 月底待跟进${D.task_governance.month_end_pending}</small></button>
       </section>
@@ -2156,7 +2202,7 @@ window.__HF_BOOT = function () {
                 <div><strong>${fmtWan(m.rev, 1)}</strong><small>同期 ${fmtWan(m.prev, 1)} · 均单 ${fmtMoney(m.avg)} 元</small></div>
                 ${spk}
               </div>
-              <div class="prio-reason">${esc(s.note || `${s.group}主力压舱石，12月累计 ${fmtMoney(s.dec_orders)} 单`)}</div>
+              <div class="prio-reason">${esc(s.note || `${s.group}主力压舱石，${MD.monthLabel}累计 ${fmtMoney(s.dec_orders)} 单`)}</div>
               <div class="prio-foot"><span>${esc(s.region)}区${s.manager && s.manager !== '待确认' ? ' · ' + s.manager : ''}</span><b>拆解结构 →</b></div>
             </button>`;
           }).join('')}
@@ -2166,7 +2212,7 @@ window.__HF_BOOT = function () {
       <div class="grid-asym">
         <section class="panel">
           <div class="panel-head">
-            <h2 class="teal-bar">${state.homeChart === 'wave' ? '09:00–23:00 门店客流时段波' : (isDecLike ? (state.homeChart === 'heat' ? `12月 ${MD.decDays}天经营日历热力矩阵` : '12月逐日业绩对比（2026 vs 2025）') : '1–12月全司实收走势（2026 vs 2025）')}</h2>
+            <h2 class="teal-bar">${state.homeChart === 'wave' ? '09:00–23:00 门店客流时段波' : (isDecLike ? (state.homeChart === 'heat' ? `${MD.yearNum}年${MD.monthLabel} ${MD.decDays}天经营日历热力矩阵` : `${MD.monthLabel}逐日业绩对比（${MD.yearNum} vs ${MD.yearNum - 1}）`) : ((state.period === 'full' && MD.isMultiMonthNewYear) ? `${MD.yearNum}年 1–${MD.monthNum}月全司实收走势（${MD.yearNum} vs ${MD.yearNum - 1}）` : '2026年 1–12月全司实收走势（2026 vs 2025）'))}</h2>
             <div class="seg">
               ${isDecLike ? `<button data-hchart="heat" class="${state.homeChart === 'heat' ? 'active' : ''}">日历热力</button><button data-hchart="line" class="${state.homeChart === 'line' ? 'active' : ''}">柱线对比</button>` : `<button data-hchart="heat" class="${state.homeChart !== 'wave' ? 'active' : ''}">月度对比</button>`}
               <button data-hchart="wave" class="${state.homeChart === 'wave' ? 'active' : ''}">时段客流波</button>
@@ -2186,8 +2232,14 @@ window.__HF_BOOT = function () {
           <div class="bar-list">
             ${state.homeRight === 'region'
               ? D.regions.map(r => {
-                  const val = state.period === 'today' ? r.day28_yeji : state.period === 'full' ? r.full_26 : state.period === 'ytd' ? r.ytd_26 : r.dec_yeji;
-                  const yv = state.period === 'today' ? null : state.period === 'full' ? r.full_yoy : state.period === 'ytd' ? r.ytd_yoy : r.dec_yoy;
+                  const val = state.period === 'today' ? r.day28_yeji
+                    : state.period === 'full' ? (MD.isMultiMonthNewYear ? (r.ytd_cur_yeji || 0) : r.full_26)
+                    : state.period === 'ytd' ? (MD.isMultiMonthNewYear ? r.full_26 : (MD.isJanNewYear ? (r.dec26_yeji || 0) : r.ytd_26))
+                    : r.dec_yeji;
+                  const yv = state.period === 'today' ? null
+                    : state.period === 'full' ? (MD.isMultiMonthNewYear ? r.ytd_cur_yoy : r.full_yoy)
+                    : state.period === 'ytd' ? (MD.isMultiMonthNewYear ? r.full_yoy : (MD.isJanNewYear ? r.dec26_yoy : r.ytd_yoy))
+                    : r.dec_yoy;
                   return `<button class="bar-item" data-pick-region="${esc(r.region)}" style="width:100%;text-align:left">
                     <span class="bar-label">${esc(r.region)}区 <small class="muted">${r.store_count}</small></span>
                     <span class="bar-track"><span class="bar-fill ${yv != null && yv < 0 ? 'down' : 'up'}" style="width:${Math.max(5, val / regMax * 100)}%"></span></span>
@@ -2196,8 +2248,12 @@ window.__HF_BOOT = function () {
                   </button>`;
                 }).join('')
               : D.groups.map(g => {
-                  const val = state.period === 'full' || state.period === 'ytd' ? g.ytd_26 : g.dec_yeji;
-                  const yv = state.period === 'full' || state.period === 'ytd' ? g.ytd_yoy : g.dec_yoy;
+                  const val = state.period === 'full' ? (MD.isMultiMonthNewYear ? (g.ytd_cur_yeji || 0) : (g.full_26 || g.ytd_26))
+                    : state.period === 'ytd' ? (MD.isMultiMonthNewYear ? (g.full_26 || g.ytd_26) : (MD.isJanNewYear ? (g.dec26_yeji || 0) : g.ytd_26))
+                    : g.dec_yeji;
+                  const yv = state.period === 'full' ? (MD.isMultiMonthNewYear ? g.ytd_cur_yoy : (g.full_yoy ?? g.ytd_yoy))
+                    : state.period === 'ytd' ? (MD.isMultiMonthNewYear ? (g.full_yoy ?? g.ytd_yoy) : (MD.isJanNewYear ? g.dec26_yoy : g.ytd_yoy))
+                    : g.dec_yoy;
                   return `<button class="bar-item" data-chip-group="${esc(g.group)}" style="width:100%;text-align:left">
                     <span class="bar-label">${esc(g.group)}</span>
                     <span class="bar-track"><span class="bar-fill ${yv != null && yv < 0 ? 'down' : 'up'}" style="width:${Math.max(5, val / grpMax * 100)}%"></span></span>
@@ -2304,7 +2360,7 @@ window.__HF_BOOT = function () {
           <th class="num sortable" data-sort="orders">单量${arr('orders')}</th>
           <th class="num sortable" data-sort="opt_ticket">配镜均单${arr('opt_ticket')}</th>
           <th class="num sortable" data-sort="vf">视功能%${arr('vf')}</th>
-          <th class="sortable" data-sort="prog" style="min-width:118px">${isDec ? `较去年全月` : '目标达成'}${arr('prog')}</th>
+          <th class="sortable" data-sort="prog" style="min-width:118px">${isDec ? '目标达成' : (state.period === 'full' && !MD.isMultiMonthNewYear ? '较25全年' : '目标达成')}${arr('prog')}</th>
           <th class="num sortable" data-sort="bind">绑卡率${arr('bind')}</th>
           <th class="num sortable" data-sort="disc">折让率${arr('disc')}</th>
           <th class="num sortable" data-sort="debt">欠款${arr('debt')}</th>
@@ -2320,7 +2376,7 @@ window.__HF_BOOT = function () {
             <td class="num"><b>${fmtWan(m.rev, 2)}</b><div class="muted" style="font-size:11px">同期 ${fmtWan(m.prev, 1)}</div></td>
             <td class="num">${deltaTag(m.yoy, '%', '')}</td>
             <td class="num">${fmtMoney(m.orders)}</td>
-            <td class="num"><b>${fmtMoney(state.period === 'full' || state.period === 'ytd' ? (s.opt_ticket_26 || 0) : (s.dec_opt_ticket || 0))} 元</b><div class="muted" style="font-size:10.5px">全单 ${fmtMoney(m.avg)}</div></td>
+            <td class="num"><b>${fmtMoney(m.optTicket != null ? m.optTicket : (s.dec_opt_ticket || 0))} 元</b><div class="muted" style="font-size:10.5px">全单 ${fmtMoney(m.avg)}</div></td>
             <td class="num"><b>${Number(s.dec_vf_of_opt_pct || 0).toFixed(1)}%</b><div class="muted" style="font-size:10.5px">功能片${Number(s.dec_func_lens_pct || 0).toFixed(0)}%</div></td>
             <td>${m.prog != null ? `<div class="mini-prog"><div class="prog-track"><div class="prog-fill ${barCls}" style="width:${Math.min(100, m.prog)}%"></div>${m.pace && m.pace < 100 ? `<span class="prog-mark" style="left:${m.pace}%"></span>` : ''}</div><span class="${barCls}">${m.prog.toFixed(1)}%</span></div>` : `<span class="muted" style="font-size:12px">今日 ${s.day28_orders} 单</span>`}</td>
             <td class="num"><span class="tag ${s.member_bind_rate >= 50 ? 'red' : s.member_bind_rate < 30 ? 'green' : ''}">${Number(s.member_bind_rate).toFixed(1)}%</span></td>
@@ -2336,7 +2392,7 @@ window.__HF_BOOT = function () {
         <div>
           <span class="kicker">Store Leaderboard · ${list.length} / ${D.stores.length}</span>
           <h1>门店龙虎榜与战略分层</h1>
-          <p>支持「业绩龙虎榜 / 12月KPI考核 / 四象限作战图 / 卡片矩阵」四视图切换，点击任意门店直开单店全景与 KPI 打分卡。</p>
+          <p>支持「业绩龙虎榜 / ${MD.monthLabel}KPI考核 / 四象限作战图 / 卡片矩阵」四视图切换，点击任意门店直开单店全景与 KPI 打分卡。</p>
         </div>
         <div class="seg">
           <button data-sview="table" class="${state.storeView === 'table' ? 'active' : ''}">业绩龙虎榜</button>
@@ -2654,7 +2710,7 @@ window.__HF_BOOT = function () {
 
       <div class="grid-2">
         <section class="panel">
-          <div class="panel-head"><h2 class="teal-bar">12月会员经营体检</h2><span class="meta">${esc(ca.privacy_note)}</span></div>
+          <div class="panel-head"><h2 class="teal-bar">${MD.monthLabel}会员经营体检</h2><span class="meta">${esc(ca.privacy_note)}</span></div>
           <div class="d-kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
             <div class="d-kpi"><span>绑卡成交率</span><strong class="${ca.dec_bind_rate_pct >= 50 ? 'up' : 'down'}">${ca.dec_bind_rate_pct}%</strong></div>
             <div class="d-kpi"><span>去重活跃会员</span><strong>${fmtMoney(ca.dec_unique_members)} 人</strong></div>
@@ -2687,7 +2743,7 @@ window.__HF_BOOT = function () {
       </div>
 
       <section class="panel">
-        <div class="panel-head"><h2>12月视功能与功能镜片占比（ERP实账 · 已接入官方店长KPI）</h2><span class="meta">12月官方考核指标已打通</span></div>
+        <div class="panel-head"><h2>${MD.monthLabel}视功能与功能镜片占比（ERP实账 · 已接入官方店长KPI）</h2><span class="meta">${MD.monthLabel}官方考核指标已打通</span></div>
         <div class="d-kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
           <div class="d-kpi"><span>视功能占验光比</span><strong class="up">${D.visual_function_dec.vf_of_exam_pct}%</strong><small class="muted" style="font-size:10.5px">${fmtMoney(D.visual_function_dec.vf_exam_orders)} / ${fmtMoney(D.visual_function_dec.total_exam_orders)} 验光单</small></div>
           <div class="d-kpi"><span>视功能占配镜比</span><strong>${D.visual_function_dec.vf_of_opt_pct}%</strong><small class="muted" style="font-size:10.5px">正向配镜 ${fmtMoney(D.kpi.dec_mtd.opt_orders)} 单</small></div>
@@ -2793,7 +2849,7 @@ window.__HF_BOOT = function () {
             </table>
           </div>
           <div style="margin-top:12px">
-            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">12月 ERP 镜片与产品高频标签（悬停见实售金额）</div>
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">${MD.monthLabel} ERP 镜片与产品高频标签（悬停见实售金额）</div>
             <div class="tag-cloud-wb">${D.boss_ops.professional.key_tags.map(t => `<span class="tchip-wb" title="实售 ${fmtWan(t.net_amt, 1)}">${esc(t.tag)}<b>${fmtMoney(t.cnt)}</b></span>`).join('')}</div>
           </div>
         </section>
@@ -2801,11 +2857,11 @@ window.__HF_BOOT = function () {
 
       <div class="grid-2">
         <section class="panel">
-          <div class="panel-head"><h2 class="teal-bar">12月验光来源分布</h2><span class="meta">ERP 处方来源字段</span></div>
+          <div class="panel-head"><h2 class="teal-bar">${MD.monthLabel}验光来源分布</h2><span class="meta">ERP 处方来源字段</span></div>
           <div class="bar-list">${D.boss_ops.professional.optom_source.map(x => `<div class="bar-item compact"><span class="bar-label">${esc(x.label)}</span><span class="bar-track"><span class="bar-fill ink" style="width:${Math.max(2, x.cnt / Math.max(1, D.boss_ops.professional.optom_source[0].cnt) * 100)}%"></span></span><span class="bar-val">${fmtMoney(x.cnt)}</span></div>`).join('')}</div>
         </section>
         <section class="panel">
-          <div class="panel-head"><h2 class="teal-bar">12月验光单用途分布</h2><span class="meta">ERP 履约进度：取镜回执闭环率 ${D.boss_ops.fulfillment.pickup_closed_rate_pct}%</span></div>
+          <div class="panel-head"><h2 class="teal-bar">${MD.monthLabel}验光单用途分布</h2><span class="meta">ERP 履约进度：取镜回执闭环率 ${D.boss_ops.fulfillment.pickup_closed_rate_pct}%</span></div>
           <div class="bar-list">${D.boss_ops.professional.optom_purpose.map(x => `<div class="bar-item compact"><span class="bar-label">${esc(x.label)}</span><span class="bar-track"><span class="bar-fill" style="width:${Math.max(2, x.cnt / Math.max(1, D.boss_ops.professional.optom_purpose[0].cnt) * 100)}%"></span></span><span class="bar-val">${fmtMoney(x.cnt)}</span></div>`).join('')}</div>
         </section>
       </div>`;
@@ -2897,9 +2953,9 @@ window.__HF_BOOT = function () {
       return `
         <div class="page-head">
           <div>
-            <span class="kicker">Margin Leak Audit · Dec 2026</span>
+            <span class="kicker">Margin Leak Audit · ${esc(MD.ymLabel)}</span>
             <h1>折扣签批与毛利折让审计</h1>
-            <p>ERP 2026-12-01 至 ${esc(MD.liveDate.slice(5))} 实账：总牌价 ${fmtWan(ds.list_amt, 2)}，折让 ${fmtWan(ds.discount_amt, 2)}（${ds.overall_discount_rate_pct}%），签批 ${fmtMoney(ds.approved_orders)} 单（${ds.approved_share_pct}%）。</p>
+            <p>ERP ${esc(MD.ymLabel)}-01 至 ${esc(MD.liveDate.slice(5))} 实账：总牌价 ${fmtWan(ds.list_amt, 2)}，折让 ${fmtWan(ds.discount_amt, 2)}（${ds.overall_discount_rate_pct}%），签批 ${fmtMoney(ds.approved_orders)} 单（${ds.approved_share_pct}%）。</p>
           </div>
           <div class="seg">
             <button data-staff-tab="sales">销售员榜 (${D.salespeople.length})</button>
@@ -2946,9 +3002,9 @@ window.__HF_BOOT = function () {
     return `
       <div class="page-head">
         <div>
-          <span class="kicker">People Performance · Dec 2026</span>
+          <span class="kicker">People Performance · ${esc(MD.ymLabel)}</span>
           <h1>${isSales ? '销售员业绩龙虎榜' : '验光师接诊量排行'}</h1>
-          <p>ERP 2026-12-01 至 ${esc(MD.liveDate.slice(5))} 实时数据，支持按区域、门店与姓名检索，点击任意员工查看 7 项 KPI 完成情况。</p>
+          <p>ERP ${esc(MD.ymLabel)}-01 至 ${esc(MD.liveDate.slice(5))} 实时数据，支持按区域、门店与姓名检索，点击任意员工查看 7 项 KPI 完成情况。</p>
         </div>
         <div class="seg">
           <button data-staff-tab="sales" class="${isSales ? 'active' : ''}">销售员榜 (${D.salespeople.length})</button>
@@ -3009,22 +3065,27 @@ window.__HF_BOOT = function () {
   /* ==================== Page 5: 2027目标与春节战役 ==================== */
   function renderGoals() {
     const g = D.goals_2027, sp = g.spring_campaign;
-    const est26 = D.kpi.full_2026.est_full_26 / 10000;
+    const fy = D.kpi.full_2026 || {};
+    const est26 = (fy.est_full_26 || fy.rev_ytd_1228 || 52760000) / 10000;
+    const dec26Wan = ((fy.dec26_yeji != null ? fy.dec26_yeji : D.kpi.dec_mtd.est_dec_full) / 10000);
+    const fyClosed = !!fy.is_closed;
     const daysLeft = Math.ceil((new Date(sp.start_date + 'T00:00:00') - new Date(MD.liveDate + 'T00:00:00')) / 86400000);
+    const cdNum = daysLeft > 0 ? daysLeft : '进行中';
+    const cdSub = daysLeft > 0 ? '距 1.15 开档（天）' : '春节档期已启动';
     return `
       <div class="page-head">
         <div>
           <span class="kicker">2027 Roadmap &amp; Spring Campaign</span>
           <h1>2027 目标拆解与春节首战</h1>
-          <p>今年预计收官 ${est26.toFixed(0)} 万，明年稳健保 5,600 万、全员冲 6,000 万，时间节点与四类门店同口径配平。</p>
+          <p>2026 全年${fyClosed ? '实收收官' : '预计收官'} ${est26.toFixed(0)} 万，2027 稳健保 5,600 万、全员冲 6,000 万，时间节点与四类门店同口径配平。</p>
         </div>
       </div>
 
       <section class="goal-cards">
         <div class="goal-card">
-          <span class="muted" style="font-size:12px;font-weight:700;letter-spacing:.06em">2026 全年预估业绩</span>
+          <span class="muted" style="font-size:12px;font-weight:700;letter-spacing:.06em">${fyClosed ? '2026 全年最终实收' : '2026 全年预估业绩'}</span>
           <strong>${est26.toFixed(0)}<small style="font-size:17px"> 万</small></strong>
-          <span class="muted" style="font-size:12.5px">1–11月 4,942 万 ＋ 12月预估 ${(D.kpi.dec_mtd.est_dec_full / 10000).toFixed(0)} 万</span>
+          <span class="muted" style="font-size:12.5px">1–11月 4,942 万 ＋ 12月${fyClosed ? '实收' : '预估'} ${dec26Wan.toFixed(0)} 万</span>
         </div>
         <div class="goal-card steady">
           <span style="color:var(--teal);font-size:12px;font-weight:700;letter-spacing:.06em">2027 稳健必达档</span>
@@ -3044,7 +3105,7 @@ window.__HF_BOOT = function () {
           <h3>${esc(sp.slogan)}</h3>
           <p>机制：<b>${esc(sp.rules)}</b> ｜ 1月目标：<b>${esc(sp.jan_exposure_goal)}</b></p>
         </div>
-        <div class="spring-cd"><b>${daysLeft}</b><span>距 1.15 开档（天）</span></div>
+        <div class="spring-cd"><b>${cdNum}</b><span>${cdSub}</span></div>
       </div>
 
       <div class="grid-2">
@@ -3179,10 +3240,10 @@ window.__HF_BOOT = function () {
           <div class="d-kpi"><span>11月企微加粉</span><strong class="${(s.wecom_pct_11m || 0) >= 100 ? 'up' : (s.wecom_pct_11m || 0) < 60 ? 'down' : ''}">${s.wecom_add_11m ?? 0}/${s.wecom_tgt_11m ?? 0}${s.wecom_pct_11m != null ? ' (' + Number(s.wecom_pct_11m).toFixed(0) + '%)' : ''}</strong></div>
           <div class="d-kpi"><span>10月抖音/小红书浏览</span><strong>${fmtMoney((s.dy_views_10m || 0) + (s.xhs_views_10m || 0))} 次</strong></div>
         </div>` : ''}
-        <section><div class="panel-head" style="margin-bottom:6px"><h2 class="teal-bar" style="font-size:14.5px">12月 ${MD.decDays}天逐日趋势</h2><span class="meta">累计 ${fmtMoney(s.dec_orders)} 单</span></div><div id="drawerDailyChart"></div></section>
-        <section><div class="panel-head" style="margin-bottom:6px"><h2 class="teal-bar" style="font-size:14.5px">1–12月实收对比（2026 vs 2025）</h2></div><div id="drawerMonthChart"></div></section>
-        <section><div class="panel-head" style="margin-bottom:6px"><h2 style="font-size:14.5px">配镜价格带分布（1–11月）</h2><span class="meta">&lt;800元 ${s.under800_diff >= 0 ? '+' : ''}${s.under800_diff}</span></div><div class="bar-list">${bandsHtml}</div></section>
-        <section id="drawerStaffSec"><div class="panel-head" style="margin-bottom:6px"><h2 style="font-size:14.5px">12月本店员工 KPI 完成情况（点击看个人详情）</h2><span class="meta">${(s.staff_kpi || []).length}人</span></div>
+        <section><div class="panel-head" style="margin-bottom:6px"><h2 class="teal-bar" style="font-size:14.5px">${MD.monthLabel} ${MD.decDays}天逐日趋势</h2><span class="meta">累计 ${fmtMoney(s.dec_orders)} 单</span></div><div id="drawerDailyChart"></div></section>
+        <section><div class="panel-head" style="margin-bottom:6px"><h2 class="teal-bar" style="font-size:14.5px">2026年 1–12月实收对比（2026 vs 2025）</h2></div><div id="drawerMonthChart"></div></section>
+        <section><div class="panel-head" style="margin-bottom:6px"><h2 style="font-size:14.5px">配镜价格带分布（2026年1–11月）</h2><span class="meta">&lt;800元 ${s.under800_diff >= 0 ? '+' : ''}${s.under800_diff}</span></div><div class="bar-list">${bandsHtml}</div></section>
+        <section id="drawerStaffSec"><div class="panel-head" style="margin-bottom:6px"><h2 style="font-size:14.5px">${MD.monthLabel}本店员工 KPI 完成情况（点击看个人详情）</h2><span class="meta">${(s.staff_kpi || []).length}人</span></div>
           ${s.staff_kpi && s.staff_kpi.length ? `<div class="table-wrap"><table class="data-table">
             <thead><tr><th>姓名</th><th>岗位</th><th class="num">业绩</th><th class="num">配镜均单</th><th class="num">视功能%</th><th class="num">绑卡%</th></tr></thead>
             <tbody>${s.staff_kpi.slice(0, 15).map(e => `<tr data-staff="${esc(e.name)}" data-from-store="${esc(s.name)}" style="cursor:pointer"><td><b>${esc(e.name)}</b></td><td class="muted">${esc(e.role)}</td><td class="num">${fmtMoney(e.perf_amt)}</td><td class="num"><b>${e.opt_ticket > 0 ? fmtMoney(e.opt_ticket) : '—'}</b></td><td class="num">${e.opt_orders > 0 ? Number(e.vf_of_opt_pct).toFixed(0) + '%' : '—'}</td><td class="num">${e.bind_rate_pct != null ? Number(e.bind_rate_pct).toFixed(0) + '%' : '—'}</td></tr>`).join('')}</tbody>
@@ -3200,7 +3261,7 @@ window.__HF_BOOT = function () {
       { width: 490, height: 140 }
     );
     C.renderCompareBarLine(document.getElementById('drawerMonthChart'),
-      s.months_26.map((v, i) => ({ label: (i + 1) + '月', v26: v, v25: s.months_25[i] || 0, yoy: s.months_25[i] ? Number(((v - s.months_25[i]) / s.months_25[i] * 100).toFixed(1)) : null, note: i === 11 ? `截至${MD.liveDay}` : '' })),
+      s.months_26.map((v, i) => ({ label: (i + 1) + '月', v26: v, v25: s.months_25[i] || 0, yoy: s.months_25[i] ? Number(((v - s.months_25[i]) / s.months_25[i] * 100).toFixed(1)) : null, note: i === 11 ? ((D.kpi.full_2026 && D.kpi.full_2026.is_closed) ? '全月实收' : `截至${MD.liveDay}`) : '' })),
       { width: 490, height: 162, highlightLast: true }
     );
   }
@@ -3227,7 +3288,7 @@ window.__HF_BOOT = function () {
     modal.innerHTML = `<div class="tk-dialog">
       <div class="tk-head">
         <div>
-          <span class="kicker">Optical Ticket Breakdown · Dec 2026</span>
+          <span class="kicker">Optical Ticket Breakdown · ${esc(MD.ymLabel)}</span>
           <h2>配镜均单与全品类单均拆解</h2>
         </div>
         <button class="drawer-close" id="closeTicketModal" aria-label="关闭">×</button>
@@ -3235,18 +3296,18 @@ window.__HF_BOOT = function () {
       <div class="tk-body">
         <div class="tk-hero">
           <div class="tk-card primary">
-            <span>纯光学配镜均单（12月 ${fmtMoney(dm.opt_orders)} 单）</span>
+            <span>纯光学配镜均单（${MD.monthLabel} ${fmtMoney(dm.opt_orders)} 单）</span>
             <strong>${fmtMoney(dm.opt_ticket)} 元</strong>
-            <small>不含隐形、护理液、配件及0元售后；1–11月同口径 ${fmtMoney(D.kpi.ytd_1_11.opt_ticket_26)} 元</small>
+            <small>不含隐形、护理液、配件及0元售后；2026年1–11月同口径 ${fmtMoney(D.kpi.ytd_1_11.opt_ticket_26)} 元</small>
           </div>
           <div class="tk-card">
             <span>全单综合均单（含 ${fmtMoney(dm.orders)} 笔全量单）</span>
             <strong>${fmtMoney(dm.avg_ticket)} 元</strong>
-            <small>被隐形/护理液（约103元）与 2,356 笔 0元售后单明显摊薄</small>
+            <small>被隐形/护理液及 0元售后单明显摊薄</small>
           </div>
         </div>
         <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>订单品类</th><th class="num">12月单数</th><th class="num">单量占比</th><th class="num">业绩金额</th><th class="num">金额占比</th><th class="num">均单价</th></tr></thead>
+          <thead><tr><th>订单品类</th><th class="num">${MD.monthLabel}单数</th><th class="num">单量占比</th><th class="num">业绩金额</th><th class="num">金额占比</th><th class="num">均单价</th></tr></thead>
           <tbody>${rows.map(r => `<tr class="no-click">
             <td><b>${esc(r.type)}</b></td>
             <td class="num">${fmtMoney(r.orders)}</td>
@@ -3295,8 +3356,9 @@ window.__HF_BOOT = function () {
       const isDecLike = state.period === 'dec' || state.period === 'today';
       if (state.homeChart === 'wave') C.renderHourlyWave(hl, D.boss_ops.hourly_traffic.hours, { width: 720, height: 244, mode: 'all' });
       else if (isDecLike && state.homeChart === 'heat') C.renderCalendarHeatmap(hl, D.daily_dec);
-      else if (isDecLike) C.renderCompareBarLine(hl, D.daily_dec.map(d => ({ label: d.day, v26: d.yeji_26, v25: d.rev_25, yoy: d.yoy })), { width: 720, height: 256, highlightLast: true });
-      else C.renderCompareBarLine(hl, D.monthly.map(m => ({ label: m.month, v26: m.v26, v25: m.v25, yoy: m.yoy, note: m.note })), { width: 720, height: 256, highlightLast: true });
+      else if (isDecLike) C.renderCompareBarLine(hl, D.daily_dec.map(d => ({ label: d.day, v26: d.yeji_26, v25: d.rev_25, yoy: d.yoy })), { width: 720, height: 256, highlightLast: true, curLabel: String(MD.yearNum), prevLabel: String(MD.yearNum - 1) });
+      else if (state.period === 'full' && MD.isMultiMonthNewYear && D.monthly_cur && D.monthly_cur.length) C.renderCompareBarLine(hl, D.monthly_cur.map(m => ({ label: m.month, v26: m.v_cur, v25: m.v_prev, yoy: m.yoy, note: m.note })), { width: 720, height: 256, highlightLast: true, curLabel: String(MD.yearNum), prevLabel: String(MD.yearNum - 1) });
+      else C.renderCompareBarLine(hl, D.monthly.map(m => ({ label: m.month, v26: m.v26, v25: m.v25, yoy: m.yoy, note: m.note })), { width: 720, height: 256, highlightLast: true, curLabel: '2026', prevLabel: '2025' });
     } else if (state.page === 'stores' && state.storeView === 'quad') {
       C.renderQuadrantScatter(document.getElementById('quadChart'), filteredStores(), { getMetric: s => getMetric(s) });
     } else if (state.page === 'diagnosis') {
@@ -3309,7 +3371,7 @@ window.__HF_BOOT = function () {
         C.renderDonutChart(document.getElementById('payDonut'), [
           ...topPay.map(p => ({ label: p.channel, value: p.amt, display: fmtWan(p.amt, 1) })),
           { label: '其他卡券', value: restPay, display: fmtWan(restPay, 1) },
-        ], { size: 170, centerVal: fmtWan(D.pay_channels_dec.reduce((a, x) => a + x.amt, 0), 0), centerLabel: '12月结算' });
+        ], { size: 170, centerVal: fmtWan(D.pay_channels_dec.reduce((a, x) => a + x.amt, 0), 0), centerLabel: `${MD.monthLabel}结算` });
         C.renderDonutChart(document.getElementById('ageDonut'),
           D.demographics_dec.age.map(a => ({ label: a.label, value: a.cnt, display: `${fmtMoney(a.cnt)}单` })),
           { size: 170, centerVal: fmtMoney(D.demographics_dec.total_orders), centerLabel: '统计总单数', palette: ['#c8232c', '#b87b16', '#16191e', '#17596f', '#5c7f8c', '#b8b5a7'] }
